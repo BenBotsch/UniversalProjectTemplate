@@ -2,7 +2,7 @@
 # Format and rules: profiles/README.md and docs/architecture/adr/0006-technology-profiles.md.
 schema_version: "1.0"
 id: "python"
-version: "0.2.0"
+version: "0.3.0"
 description: "Python package with uv, Ruff, mypy, pytest, build and pip-audit jobs"
 technology:
   languages: ["python"]
