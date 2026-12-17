@@ -1,7 +1,8 @@
 # Dependabot version updates.
 #
-# Only GitHub Actions is configured here. Add an ecosystem (pip, npm, docker, ...) only when the
-# project contains its manifest files; technology profiles add their own entries.
+# GitHub Actions and the pinned Python tools of the CI scripts (scripts/ci) are configured here.
+# Add an ecosystem (npm, docker, ...) only when the project contains its manifest files;
+# technology profiles add their own entries.
 # Version update pull requests target develop. Security update pull requests always target the
 # default branch (main) and must be synchronized into develop afterwards; see
 # docs/governance/branching-and-releases.md.
@@ -22,4 +23,34 @@ updates:
     commit-message:
       prefix: "ci"
       include: "scope"
+  # Pinned tools of the validators, their tests and the lint jobs: scripts/ci/requirements*.txt.
+  - package-ecosystem: "pip"
+    directory: "/scripts/ci"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    target-branch: "develop"
+    labels:
+      - "area:ci-cd"
+      - "type:task"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+  # template-only:start
+  # Pinned test and lint tools of the bootstrap tool; the directory exists only in the template.
+  - package-ecosystem: "pip"
+    directory: "/tools/engineering-bootstrap"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    target-branch: "develop"
+    labels:
+      - "area:ci-cd"
+      - "type:task"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+  # template-only:end
   # bootstrap:profile-updates

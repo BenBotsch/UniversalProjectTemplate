@@ -35,6 +35,9 @@ ruff check .
 ruff format --check .
 ```
 
+`requirements-dev.txt` includes `scripts/ci/requirements.txt`, so `jsonschema`, `pytest` and `pyyaml`
+are pinned in one place.
+
 ## Commands
 
 ```text
