@@ -6,7 +6,7 @@ hand. Keep one command that writes all of them, and commit its output.
 
 ## Drawing
 
-The optional dependency group `figures` installs FigureKit with matplotlib:
+The optional dependency group `figures` installs FigureKit (`figurekit` on PyPI) with matplotlib:
 
 ```text
 uv sync --group figures

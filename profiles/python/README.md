@@ -67,9 +67,9 @@ fails the gate. Without figures the job is unchanged. matplotlib writes SVG line
 space, so the pre-commit hooks, `.gitattributes` and `.editorconfig` leave `docs/figures/*.svg`
 unchanged.
 
-FigureKit is pinned to a tag. The audit job leaves the git source out of its export, because it
-has no hash and no PyPI advisory, and audits its dependencies. To drop figures, delete the group
-and `docs/figures/`.
+The group installs the PyPI package `figurekit` (module and command `figkit`). `uv.lock` pins it
+with hashes, and the audit job checks it like every other dependency. To drop figures, delete the
+group and `docs/figures/`.
 
 ## Decisions
 

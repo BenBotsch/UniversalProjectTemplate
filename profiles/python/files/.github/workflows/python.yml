@@ -117,11 +117,9 @@ jobs:
       - name: "Set up the project"
         uses: ./.github/actions/python-setup # zizmor: ignore[self-repository]
       - name: "Audit the locked dependencies for known vulnerabilities"
-        # A git source such as FigureKit has no hash and no PyPI advisory, so it is left out of the
-        # export; its own dependencies stay in and are audited.
         env:
           REQUIREMENTS: "${{ runner.temp }}/requirements.txt"
         run: |
-          uv export --all-groups --no-emit-project --no-emit-package figkit \
+          uv export --all-groups --no-emit-project \
             --format requirements-txt --output-file "${REQUIREMENTS}"
           uvx --from "pip-audit==2.10.1" pip-audit --strict --disable-pip --requirement "${REQUIREMENTS}"
