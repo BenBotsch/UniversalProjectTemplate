@@ -48,7 +48,7 @@ class MockGitHub:
             (branch, "quality-gate"): 15368 for branch in ("main", "develop")
         }
         self.repository.secret_alerts = []
-        self.repository.releases = {TEMPLATE: "v0.1.0"}
+        self.repository.releases = {TEMPLATE: "v0.2.0"}
         self.labels = FakeGitHub(REPO)
         self.deny: tuple[str, ...] = ()
 

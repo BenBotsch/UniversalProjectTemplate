@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "engineering-bootstrap"
-version = "0.1.0"
+version = "0.2.0"
 description = "Plans and applies the GitHub setup of repositories created from the project template."
 readme = "README.md"
 requires-python = ">=3.12"
