@@ -82,9 +82,7 @@ quality_gates:
     job: "actions-pinning"
     status: "implemented"
   bootstrap_tool:
-    required_when_applicable: true
-    applies_when:
-      changed_paths: ["tools/engineering-bootstrap/*"]
+    required: true
     workflow: "ci.yml"
     job: "bootstrap-tool"
     status: "implemented"

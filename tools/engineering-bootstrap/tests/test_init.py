@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 import pytest
-from conftest import REPOSITORY_ROOT
+from conftest import REPOSITORY_ROOT, copy_template
 
 from engineering_bootstrap.cli import EXIT_FAILED, EXIT_OK, EXIT_USAGE, main
 from engineering_bootstrap.engine import Action, Change
@@ -594,12 +594,7 @@ def test_path_outside_a_git_root_fails(
 def template_checkout(tmp_path: Path) -> Path:
     """Return a git clone of the template working tree as it would be committed."""
     root = tmp_path / "project"
-    # Tracked and new, not ignored files: the working tree as it would be committed.
-    listing = git(REPOSITORY_ROOT, "ls-files", "--cached", "--others", "--exclude-standard")
-    for path in listing.splitlines():
-        source = REPOSITORY_ROOT / path
-        if source.is_file():
-            write(root, path, source.read_bytes())
+    copy_template(root)
     git(tmp_path, "init", "--quiet", "--initial-branch=develop", str(root))
     for key, value in (
         ("user.name", "Test"),
