@@ -14,7 +14,7 @@ project:
 # Provenance for later upgrades; bootstrap records the template version a project started from.
 template:
   source: "OWNER/UniversalProjectTemplate"
-  version: "0.1.0"
+  version: "0.2.0"
 
 repository:
   default_branch: "main"

@@ -304,7 +304,7 @@ credential-like values with `***`, also at debug level.
 ```json
 {
   "report_version": "1.1",
-  "tool": {"name": "engineering-bootstrap", "version": "0.1.0"},
+  "tool": {"name": "engineering-bootstrap", "version": "0.2.0"},
   "command": "sync-labels",
   "mode": "apply",
   "target": "OWNER/NAME",
