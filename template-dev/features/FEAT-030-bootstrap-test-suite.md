@@ -64,7 +64,7 @@ public test repository. §21.6 lists bootstrap cases (rerun, existing labels, mi
 
 ## Acceptance Criteria
 
-- [ ] Bootstrap tested against at least one private and one public test repository (§17.6).
+- [x] Bootstrap tested against at least one private and one public test repository (§17.6).
 - [x] All cases R1 to R7 pass in the mock suite.
 
 ## Verification
@@ -82,7 +82,12 @@ python -m pytest tests/e2e
 - The mock suite runs on every pull request in the job `bootstrap-tool` of `ci.yml`. The gate
   `bootstrap_tool` is therefore always required.
 - `tests/...` paths are relative to `tools/engineering-bootstrap/`.
-- Open: T3 and the criterion that needs real test repositories.
+- Local live run on 2026-12-21 against `upt-smoke-public` (public) and `upt-smoke-python`
+  (private, GitHub Free): `init`, `sync-labels`, `configure-repo` and `apply-rulesets` succeeded,
+  a second run changed nothing and `audit` reported no drift. The private repository reported
+  its rulesets as `UNPROTECTED`. The `init` commit stayed local, so the run does not cover the
+  merge of the initialization.
+- Open: T3 (live workflow and `tests/e2e/README.md`).
 
 ## Agent Notes
 
