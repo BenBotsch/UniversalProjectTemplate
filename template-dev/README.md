@@ -35,6 +35,7 @@ migration, the feature files remain specifications, and status lives only in Git
 | [agent-implementation-guide.md](agent-implementation-guide.md) | How agents pick, implement, verify and report work |
 | [epics/](epics/) | One file per epic |
 | [features/](features/) | One specification per feature, plus [_template.md](features/_template.md) |
+| [readme/](readme/) | Banner of the template README and the script that draws it |
 | [tools/](tools/) | Generator for backlog and epics, consistency verifier |
 
 ## Identifiers

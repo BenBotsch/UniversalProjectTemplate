@@ -12,3 +12,6 @@ MD060: false
 # The same heading text may repeat in different sections, for example "Out of Scope".
 MD024:
   siblings_only: true
+# Only the HTML that a README header needs: centered text and images for light and dark pages.
+MD033:
+  allowed_elements: ["h1", "p", "picture", "source", "img"]

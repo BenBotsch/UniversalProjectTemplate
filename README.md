@@ -1,12 +1,45 @@
-# PROJECT_NAME
-
-PROJECT_DESCRIPTION
-
 <!-- template-only:start -->
-## Using this template
+<h1 align="center">Universal Project Template</h1>
 
-This repository is a language-agnostic project template. To turn a repository created from it
-into a project:
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="template-dev/readme/banner-dark.svg">
+    <img src="template-dev/readme/banner.svg" alt="The five steps of the template: create, initialize, choose a profile, protect the branches and audit the repository.">
+  </picture>
+</p>
+
+A language-agnostic starting point for projects that people and coding agents develop together.
+It brings the rules, the checks and the tool that sets up a new GitHub repository.
+
+## What You Get
+
+- **One rule set for people and agents.** `AGENTS.md` defines branches, commits, tests and the
+  review after every implementation.
+- **One required check.** The `quality-gate` job combines all checks; a skipped required check
+  counts as failed.
+- **Configuration as files.** `.project/` describes the project, its gates and its workflow, each
+  file validated against a versioned schema.
+- **Setup by command.** `project-bootstrap` shows a plan before it changes anything, and `audit`
+  reports later how a repository differs from its configuration.
+- **No prescribed language.** Technology profiles add the files for a concrete stack.
+
+## How It Works
+
+```mermaid
+flowchart LR
+    template[Template repository] -->|create| repo[New repository]
+    repo -->|init| project[Named project]
+    project -->|profile| stack[Project with a stack]
+    config[".project/*.yml"] --> tool[project-bootstrap]
+    tool -->|"configure-repo, apply-rulesets"| github[GitHub settings and rulesets]
+    tool -->|audit| report[Drift and health score]
+    stack --> gate[quality-gate]
+    config --> gate
+```
+
+## Using This Template
+
+To turn a repository created from this template into a project:
 
 1. Create the repository from the template on GitHub and give it a description. The script in
    `scripts/bootstrap/` does this and synchronizes the labels; see its
@@ -14,17 +47,45 @@ into a project:
 2. Clone the new repository, install the bootstrap tool from `tools/engineering-bootstrap/` of
    the clone and open an issue for the initialization.
 3. Run `project-bootstrap init --repo <owner>/<name>` in the clone to review the plan, then again
-   with `--apply --issue <number>`. It deletes the template-only files and this section, replaces
-   the placeholders, writes the license you choose and commits the result on a branch.
-4. Push the branch, open a pull request to `develop`, select a technology profile and fill in the
+   with `--apply --issue <number>`. It deletes the template-only files and this part of the
+   README, replaces the placeholders, writes the license you choose and commits the result on a
+   branch.
+4. Push the branch and open a pull request to `develop`, so that you can review what the tool
+   changed. Later work goes directly to `develop`. Then select a technology profile and fill in the
    sections below.
 
 The tool's README in `tools/engineering-bootstrap/` describes the options of `init`.
+
+Everything below is the README that your project starts with.
 <!-- template-only:end -->
+
+<h1 align="center">PROJECT_NAME</h1>
+
+<p align="center">PROJECT_DESCRIPTION</p>
+
+<p align="center">
+  <img src="https://github.com/OWNER/REPOSITORY/actions/workflows/ci.yml/badge.svg?branch=develop" alt="Status of the checks on develop">
+</p>
+
+[Features](#features) · [Architecture](#architecture) · [Quick Start](#quick-start) ·
+[Development](#development) · [Documentation](#documentation) · [License](#license)
+
+Describe in two or three sentences which problem the project solves and for whom. Add one image
+that shows the result, with a light and a dark version.
 
 ## Features
 
 Describe the main capabilities of the project.
+
+## Architecture
+
+Show the main components and how data flows between them, and link to the architecture section of
+the [documentation index](docs/INDEX.md#architecture).
+
+```mermaid
+flowchart LR
+    input[Input] --> core[Core logic] --> output[Output]
+```
 
 ## Supported Platforms
 

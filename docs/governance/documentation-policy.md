@@ -1,7 +1,7 @@
 # Documentation Policy
 
 Documentation is part of a change, not a follow-up. A pull request that changes behavior or an
-interface updates the affected documents in the same pull request.
+interface updates the affected documents together with the change.
 
 ## Where Information Lives
 
@@ -38,6 +38,31 @@ Consequences:
 | New, moved or deleted document | [docs/INDEX.md](../INDEX.md) and every link to it |
 | Feature specification changes | The feature document in [docs/features/](../features/README.md) |
 | Internal change without visible effect | Comments only where the reason is not obvious from the code |
+
+## README Structure
+
+All projects use the same structure, so that a reader finds the same information in the same place.
+Leave out a section that has no content instead of filling it.
+
+1. **Header:** centered title, one sentence on what the project does, badges and links to the main
+   sections.
+2. **Image:** the strongest result or a project banner, directly below the header.
+3. **Overview:** two or three sentences on the problem and the approach.
+4. **Features** or **Results:** the outcome before the method. Numbers name their source and their
+   uncertainty.
+5. **Architecture:** one Mermaid diagram of the main flow with at most about ten nodes.
+6. **Quick Start:** the shortest path from a clone to a result, with commands that were run.
+7. **Details:** usage, configuration and design decisions, or links to the documents.
+8. **Limits:** what the project does not do or what its numbers do not show.
+9. **Project structure, documentation, contributing and license.**
+
+Rules for images:
+
+- Provide a light and a dark version and select it with `<picture>` and `prefers-color-scheme`.
+- Write an alt text that states the finding, not only the chart type.
+- Generate figures from data with a script in the repository. Do not edit numbers in an image.
+- Use a Mermaid diagram for flows and structure, because it is reviewable as text and follows the
+  theme of the page.
 
 ## ADR Triggers
 
