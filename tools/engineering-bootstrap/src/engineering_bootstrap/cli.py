@@ -3,8 +3,9 @@
 Every command runs as a dry run unless ``--apply`` is given. Exit codes:
 
 - ``0``: the run succeeded.
-- ``1``: a change failed, the configuration is invalid, no token is available, or
-  ``apply-rulesets`` found an unprotected repository without ``--allow-unprotected``.
+- ``1``: a change failed, ``audit`` found drift, the configuration is invalid, no token is
+  available, or ``apply-rulesets`` found an unprotected repository without
+  ``--allow-unprotected``.
 - ``2``: invalid usage, an unconfirmed prune, or a command that is not implemented yet.
 
 ``init`` refuses to run against a template repository with exit code ``1``, and so does
@@ -24,6 +25,7 @@ from pathlib import Path
 import httpx
 
 from engineering_bootstrap import __version__
+from engineering_bootstrap.audit import run_audit
 from engineering_bootstrap.config import (
     CONFIG_NAMES,
     ConfigError,
@@ -194,9 +196,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     audit = commands.add_parser(
-        "audit", parents=[common], help="audit the repositories of an owner (not implemented yet)"
+        "audit",
+        parents=[common],
+        help="report how a repository differs from its configuration (read-only)",
     )
-    audit.add_argument("--owner", required=True, metavar="OWNER")
+    target = audit.add_mutually_exclusive_group(required=True)
+    target.add_argument("--repo", metavar="OWNER/NAME")
+    target.add_argument(
+        "--owner", metavar="OWNER", help="all repositories of an owner (not implemented yet)"
+    )
     return parser
 
 
@@ -371,6 +379,28 @@ def _apply_rulesets(
     )
 
 
+def _audit(args: argparse.Namespace, transport: httpx.BaseTransport | None) -> Report | int:
+    if args.owner is not None:
+        print("project-bootstrap audit --owner: not implemented yet", file=sys.stderr)
+        return EXIT_USAGE
+    if args.apply:
+        print("audit never writes; run the fix commands of its report", file=sys.stderr)
+        return EXIT_USAGE
+    prepared = _prepare_remote(args)
+    if isinstance(prepared, int):
+        return prepared
+    config, token = prepared
+
+    config_path = None if args.config == DEFAULT_CONFIG else args.config
+    with GitHubClient(token, transport=transport, read_only=True) as client:
+        try:
+            changes = run_audit(client, args.repo, config, config_path)
+        except ValueError as exc:
+            print(f"invalid configuration: {exc}", file=sys.stderr)
+            return EXIT_FAILED
+    return Report(command=args.command, mode="dry-run", target=args.repo, changes=changes)
+
+
 def _load_profile(source: Path, profile_id: str) -> profiles.Profile | int:
     try:
         return profiles.load_profile(source, profile_id)
@@ -517,7 +547,7 @@ def _emit(report: Report, args: argparse.Namespace) -> int:
         except OSError as exc:
             print(f"cannot write report file {args.report_file}: {exc.strerror}", file=sys.stderr)
             return EXIT_FAILED
-    return EXIT_FAILED if report.failed else EXIT_OK
+    return EXIT_FAILED if report.failed or report.drift else EXIT_OK
 
 
 def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | None = None) -> int:
@@ -535,6 +565,7 @@ def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | 
         "sync-labels": _sync_labels,
         "configure-repo": _configure_repo,
         "apply-rulesets": _apply_rulesets,
+        "audit": _audit,
     }
     if args.command in remote_commands:
         result = remote_commands[args.command](args, transport)
@@ -543,11 +574,7 @@ def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | 
         result = _apply_profile(args)
         return result if isinstance(result, int) else _emit(result, args)
 
-    if args.command == "validate":
-        return _emit(_validate(args), args)
-
-    print(f"project-bootstrap {args.command}: not implemented yet", file=sys.stderr)
-    return EXIT_USAGE
+    return _emit(_validate(args), args)
 
 
 if __name__ == "__main__":

@@ -58,13 +58,13 @@ and repository.
 ## Tasks
 
 - [x] **T1:** `validate` command.
-- [ ] **T2:** `audit` command with drift report.
+- [x] **T2:** `audit` command with drift report.
 - [ ] **T3:** Health score and doc.
 
 ## Acceptance Criteria
 
 - [ ] Bootstrap produces a final validation report (§17.1).
-- [ ] A manually removed label shows as drift with the fix `sync-labels --apply`.
+- [x] A manually removed label shows as drift with the fix `sync-labels --apply`.
 
 ## Verification
 

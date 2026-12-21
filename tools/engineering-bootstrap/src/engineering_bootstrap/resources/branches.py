@@ -122,7 +122,8 @@ class BranchResource:
                 if actual.empty
                 else "default branch does not exist; create it or fix repository.default_branch"
             )
-            changes = [Change(self.name, default, Action.FAILED, reason)]
+            fix = reason.partition("; ")[2]
+            changes = [Change(self.name, default, Action.FAILED, reason, _missing(fix))]
         if not self.create_development_branch:
             reason = "disabled by bootstrap.create_develop_branch"
             changes.append(Change(self.name, development, Action.SKIPPED, reason))
@@ -131,7 +132,8 @@ class BranchResource:
             changes.append(Change(self.name, development, Action.NOOP, reason))
         elif actual.default_sha is None:
             reason = f"missing, but cannot be created without {default!r}"
-            changes.append(Change(self.name, development, Action.FAILED, reason))
+            fix = f"restore {default!r} first"
+            changes.append(Change(self.name, development, Action.FAILED, reason, _missing(fix)))
         else:
             changes.append(
                 Change(
@@ -168,3 +170,8 @@ class BranchResource:
         if not isinstance(sha, str):
             raise GitHubError(f"GET {url}: unexpected response without a commit SHA")
         return sha
+
+
+def _missing(fix: str) -> dict[str, str]:
+    """Return the details of a missing branch that no command can create."""
+    return {"expected": "present", "actual": "missing", "fix": fix}
