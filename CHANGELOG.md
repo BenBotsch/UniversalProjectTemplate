@@ -21,6 +21,11 @@ use the scheme `vX.Y.Z`.
 
 - `project-bootstrap validate` also runs the repository validation of the checkout given by
   `--path`. The unimplemented `--repo` option is removed; `audit` will cover the live repository.
+
+### Fixed
+
+- `project-bootstrap init` reports a rejected GitHub request, such as a missing permission, and
+  exits with code `1` instead of ending with a traceback.
 <!-- template-only:end -->
 
 <!-- template-only:start -->

@@ -39,6 +39,7 @@ from engineering_bootstrap.git import Git, GitError
 from engineering_bootstrap.github import (
     AuthenticationError,
     GitHubClient,
+    GitHubError,
     RedactingFilter,
     install_redaction,
     resolve_token,
@@ -493,8 +494,8 @@ def _init(args: argparse.Namespace, transport: httpx.BaseTransport | None) -> Re
     )
 
     with GitHubClient(token, transport=transport) as client:
-        repository = client.get_json(f"/repos/{args.repo}")
         try:
+            repository = client.get_json(f"/repos/{args.repo}")
             project_init.check_target(git, args.repo, repository, config.files["project"])
             values = project_init.values_from_github(
                 client,
@@ -510,6 +511,9 @@ def _init(args: argparse.Namespace, transport: httpx.BaseTransport | None) -> Re
         except ValueError as exc:
             print(f"init: {exc}", file=sys.stderr)
             return EXIT_USAGE
+        except GitHubError as exc:
+            print(f"init failed, nothing was changed: {exc}", file=sys.stderr)
+            return EXIT_FAILED
 
     try:
         replacements = profiles.replacements_for(values.name, values.description)
