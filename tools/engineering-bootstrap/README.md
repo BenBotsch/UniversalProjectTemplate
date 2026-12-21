@@ -176,6 +176,9 @@ commit `chore: initialize project from template`. It never pushes; the report an
 list the `git push` and `gh pr create` commands for the pull request into the development branch.
 If writing or validation fails, nothing is committed and the branch is left for inspection.
 
+On an initialized project (`is_template: false` and no template-only path left), `init` changes
+`LICENSE` and the license section only when `--license` is given.
+
 Install the tool from the template checkout without `--editable` before the first `--apply`,
 because initialization deletes `tools/`. A second run on the initialized clone plans no change.
 

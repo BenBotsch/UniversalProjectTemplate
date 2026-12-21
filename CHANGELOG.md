@@ -26,6 +26,8 @@ use the scheme `vX.Y.Z`.
 
 - `project-bootstrap init` reports a rejected GitHub request, such as a missing permission, and
   exits with code `1` instead of ending with a traceback.
+- A second `project-bootstrap init` no longer replaces the license or the copyright holder of
+  an initialized project with the configured defaults; `--license` changes them.
 <!-- template-only:end -->
 
 <!-- template-only:start -->
