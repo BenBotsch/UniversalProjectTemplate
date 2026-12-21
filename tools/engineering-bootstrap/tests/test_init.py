@@ -539,6 +539,53 @@ def test_other_license_is_written_from_github(
     assert "[Apache License 2.0](LICENSE)" in read(clone, "README.md")
 
 
+@pytest.mark.parametrize(
+    "first_run",
+    [["--license", "none"], ["--license", "apache-2.0"], ["--copyright-holder", "Jane Doe"]],
+)
+def test_second_run_keeps_the_license_of_the_project(
+    clone: Path, api: FakeGitHubAPI, capsys: pytest.CaptureFixture[str], first_run: list[str]
+) -> None:
+    assert run(clone, api, "--apply", "--issue", "7", *first_run) == EXIT_OK
+    capsys.readouterr()
+    head = git(clone, "rev-parse", "HEAD")
+
+    code = run(clone, api, "--apply", "--issue", "7")
+
+    changes = by_key(report(capsys))
+    assert code == EXIT_OK
+    assert {change["action"] for change in changes.values()} == {"noop"}
+    assert "--license" in changes["LICENSE"]["reason"]
+    assert git(clone, "rev-parse", "HEAD") == head
+
+
+def test_explicit_license_changes_an_initialized_project(
+    clone: Path, api: FakeGitHubAPI, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run(clone, api, "--apply", "--issue", "7", "--license", "none") == EXIT_OK
+    capsys.readouterr()
+
+    code = run(clone, api, "--license", "mit")
+
+    changes = by_key(report(capsys))
+    assert code == EXIT_OK
+    assert changes["LICENSE"]["action"] == "create"
+    assert changes["README.md"]["details"]["license_section"] is True
+
+
+def test_first_run_writes_the_license_although_is_template_was_edited(
+    clone: Path, api: FakeGitHubAPI, capsys: pytest.CaptureFixture[str]
+) -> None:
+    project = read(clone, ".project/project.yml")
+    write(clone, ".project/project.yml", project.replace("is_template: true", "is_template: false"))
+
+    code = run(clone, api)
+
+    changes = by_key(report(capsys))
+    assert code == EXIT_OK
+    assert changes["LICENSE"]["action"] == "update"
+
+
 def test_unbalanced_marker_fails_the_plan(
     clone: Path, api: FakeGitHubAPI, capsys: pytest.CaptureFixture[str]
 ) -> None:
