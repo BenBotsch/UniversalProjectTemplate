@@ -3,8 +3,8 @@
 Every command runs as a dry run unless ``--apply`` is given. Exit codes:
 
 - ``0``: the run succeeded.
-- ``1``: a change failed, ``audit`` found drift, the configuration is invalid, no token is
-  available, or ``apply-rulesets`` found an unprotected repository without
+- ``1``: a change failed, ``audit`` found drift or a security violation, the configuration is
+  invalid, no token is available, or ``apply-rulesets`` found an unprotected repository without
   ``--allow-unprotected``.
 - ``2``: invalid usage, an unconfirmed prune, or a command that is not implemented yet.
 
@@ -43,6 +43,7 @@ from engineering_bootstrap.github import (
     install_redaction,
     resolve_token,
 )
+from engineering_bootstrap.health import evaluate_health
 from engineering_bootstrap.report import Report, render_json, render_text
 from engineering_bootstrap.resources import init as project_init
 from engineering_bootstrap.resources import profiles
@@ -398,7 +399,14 @@ def _audit(args: argparse.Namespace, transport: httpx.BaseTransport | None) -> R
         except ValueError as exc:
             print(f"invalid configuration: {exc}", file=sys.stderr)
             return EXIT_FAILED
-    return Report(command=args.command, mode="dry-run", target=args.repo, changes=changes)
+        health = evaluate_health(client, args.repo, config, changes)
+    return Report(
+        command=args.command,
+        mode="dry-run",
+        target=args.repo,
+        changes=changes,
+        health=health.to_dict(),
+    )
 
 
 def _load_profile(source: Path, profile_id: str) -> profiles.Profile | int:
@@ -547,7 +555,7 @@ def _emit(report: Report, args: argparse.Namespace) -> int:
         except OSError as exc:
             print(f"cannot write report file {args.report_file}: {exc.strerror}", file=sys.stderr)
             return EXIT_FAILED
-    return EXIT_FAILED if report.failed or report.drift else EXIT_OK
+    return EXIT_FAILED if report.failed or report.drift or report.violations else EXIT_OK
 
 
 def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | None = None) -> int:

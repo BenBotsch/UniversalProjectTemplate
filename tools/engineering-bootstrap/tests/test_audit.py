@@ -9,54 +9,10 @@ from typing import Any
 import httpx
 import pytest
 import yaml
-from conftest import FakeGitHub, FakeRepository
+from conftest import REPO, Fake
 
-from engineering_bootstrap.cli import EXIT_FAILED, EXIT_OK, EXIT_USAGE, main
+from engineering_bootstrap.cli import EXIT_FAILED, EXIT_OK, EXIT_USAGE
 from engineering_bootstrap.github import GitHubClient, GitHubError
-
-REPO = "octo/demo"
-
-
-class Fake:
-    """A repository with its labels, served by the two fakes."""
-
-    def __init__(self) -> None:
-        self.repository = FakeRepository(REPO)
-        self.repository.settings["is_template"] = True
-        self.labels = FakeGitHub(REPO)
-
-    @property
-    def transport(self) -> httpx.MockTransport:
-        def handle(request: httpx.Request) -> httpx.Response:
-            is_label = request.url.path.startswith(f"/repos/{REPO}/labels")
-            return self.labels(request) if is_label else self.repository(request)
-
-        return httpx.MockTransport(handle)
-
-    def run(self, command: str, *options: str) -> int:
-        return main([command, "--repo", REPO, *options], transport=self.transport)
-
-    def writes(self) -> list[tuple[str, str]]:
-        requests = self.repository.requests + self.labels.requests
-        return [request for request in requests if request[0] != "GET"]
-
-
-@pytest.fixture
-def fake(
-    template_config_dir: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> Fake:
-    """Return a repository that matches the template's configuration, read by default."""
-    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
-    monkeypatch.chdir(template_config_dir.parent)
-    fake = Fake()
-    for command in ("sync-labels", "configure-repo", "apply-rulesets"):
-        assert fake.run(command, "--apply") == EXIT_OK
-    fake.repository.requests.clear()
-    fake.labels.requests.clear()
-    capsys.readouterr()
-    return fake
 
 
 def audit(fake: Fake, capsys: pytest.CaptureFixture[str]) -> tuple[int, dict[str, Any]]:

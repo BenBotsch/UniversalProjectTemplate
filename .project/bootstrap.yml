@@ -1,6 +1,6 @@
 # What bootstrap provisions when a project is created or updated from the template.
 # Project convention, not a native GitHub file: only the bootstrap tool reads it.
-schema_version: "1.3"
+schema_version: "1.4"
 bootstrap:
   create_develop_branch: true
   synchronize_labels: true
@@ -74,6 +74,24 @@ protection:
   required_status_checks: ["quality-gate"]
   # Release tags that cannot be moved or deleted.
   release_tag_pattern: "v*"
+
+# Health score of "project-bootstrap audit" (spec section 15.4). The score is the passed share of
+# the weights; indicators that cannot be determined do not count. A security violation caps it.
+# See docs/governance/health-score.md.
+health:
+  critical_score_cap: 49
+  weights:
+    readme: 5
+    agent_instructions: 10
+    issue_templates: 5
+    labels: 5
+    branches: 10
+    ci_workflows: 10
+    tests: 15
+    security_configuration: 15
+    secret_findings: 10
+    release_protection: 10
+    docs_index: 5
 
 # Defaults of "project-bootstrap init" (spec section 13.2), which turns a repository created from
 # the template into a project. Name, owner and description come from the GitHub repository;

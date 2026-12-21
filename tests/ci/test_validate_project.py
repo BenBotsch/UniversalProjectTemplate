@@ -137,6 +137,7 @@ def test_bootstrap_schema_1_0_is_still_accepted(project_copy: Path) -> None:
         del data["repository_settings"]
         del data["protection"]
         del data["init"]
+        del data["health"]
 
     edit(project_copy, "bootstrap", downgrade)
     assert messages(project_copy) == []
@@ -147,6 +148,7 @@ def test_bootstrap_schema_1_1_is_still_accepted(project_copy: Path) -> None:
         data["schema_version"] = "1.1"
         del data["protection"]
         del data["init"]
+        del data["health"]
 
     edit(project_copy, "bootstrap", downgrade)
     assert messages(project_copy) == []
@@ -156,6 +158,16 @@ def test_bootstrap_schema_1_2_is_still_accepted(project_copy: Path) -> None:
     def downgrade(data: dict) -> None:
         data["schema_version"] = "1.2"
         del data["init"]
+        del data["health"]
+
+    edit(project_copy, "bootstrap", downgrade)
+    assert messages(project_copy) == []
+
+
+def test_bootstrap_schema_1_3_is_still_accepted(project_copy: Path) -> None:
+    def downgrade(data: dict) -> None:
+        data["schema_version"] = "1.3"
+        del data["health"]
 
     edit(project_copy, "bootstrap", downgrade)
     assert messages(project_copy) == []
@@ -729,6 +741,7 @@ def test_bootstrap_1_0_skips_the_allow_list_check(project_copy: Path) -> None:
     del bootstrap["repository_settings"]
     del bootstrap["protection"]
     del bootstrap["init"]
+    del bootstrap["health"]
     bootstrap["schema_version"] = "1.0"
     (project_copy / "bootstrap.yml").write_text(
         yaml.safe_dump(bootstrap), encoding="utf-8"
