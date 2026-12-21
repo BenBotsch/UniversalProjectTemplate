@@ -10,9 +10,9 @@ projects do not contain it.
 ## Status
 
 The core is in place: configuration loading and validation, the plan and apply engine, the
-GitHub API client and the reports. Implemented commands are `init` without `--profile`,
+GitHub API client and the reports. Implemented commands are `init`, `apply-profile`,
 `validate` without `--repo`, which checks the local configuration, `sync-labels`, `configure-repo`
-and `apply-rulesets`. All other commands and options exit with code `2` and the message "not
+and `apply-rulesets`. `audit` and `validate --repo` exit with code `2` and the message "not
 implemented yet".
 
 ## Installation
