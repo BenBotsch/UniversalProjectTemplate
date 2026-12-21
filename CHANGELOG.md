@@ -7,3 +7,48 @@ project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.ht
 use the scheme `vX.Y.Z`.
 
 ## [Unreleased]
+
+<!-- template-only:start -->
+## [0.1.0] - 2026-12-21
+
+First release of the template.
+
+### Added
+
+- Repository foundation: community and policy files, documentation index and architecture
+  decision records.
+- Agent rules in `AGENTS.md`, thin adapter files and governance documents for the agent workflow,
+  permissions, reviews, security and quality.
+- Issue forms, label taxonomy, issue validation workflow, pull request template and CODEOWNERS.
+- Machine-readable project configuration in `.project/` with JSON Schemas and a validator.
+- CI with repository, pull request and commit validation, secret scanning, checks of action
+  pinning and the Actions allow-list, and a single required `quality-gate` check.
+- Dependabot version updates for GitHub Actions and the pinned Python tools, with a seven-day
+  cooldown.
+- `scripts/bootstrap/New-ProjectRepository.ps1` to create a repository from the template.
+- `project-bootstrap` CLI with `init`, `apply-profile`, `validate`, `sync-labels`,
+  `configure-repo` and `apply-rulesets`.
+- Technology profile mechanism and the `python` profile (uv, Ruff, mypy, pytest, build,
+  pip-audit and an optional figure check with FigureKit).
+
+### Changed
+
+- **Breaking** for repositories created from `main` before this release: `quality-gate` is the
+  only required status check, `quality.yml` and `pr-validation.yml` run only as reusable
+  workflows called by `ci.yml`, and `quality-gates.yml` needs `schema_version` 1.1 or later.
+
+### Requirements
+
+- `project-bootstrap` needs Python 3.12 or later.
+- `New-ProjectRepository.ps1` needs Windows PowerShell 5.1 or PowerShell 7, the GitHub CLI and the
+  `powershell-yaml` module.
+- CI is tested on `ubuntu-latest` only.
+
+### Known Limitations
+
+- `project-bootstrap audit` and `validate --repo` are not implemented.
+- `python` is the only technology profile.
+- Rulesets may be unavailable for private repositories on GitHub Free.
+- CodeQL is not configured.
+- Python tool dependencies are pinned without hashes.
+<!-- template-only:end -->
