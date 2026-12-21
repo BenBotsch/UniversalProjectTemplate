@@ -7,6 +7,7 @@ import copy
 import hashlib
 import json
 import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
@@ -126,6 +127,25 @@ def fake_github() -> FakeGitHub:
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 MERGE_FIELDS = ("allow_squash_merge", "allow_merge_commit", "allow_rebase_merge")
+
+
+def copy_template(target: Path) -> None:
+    """Copy the files a repository created from the template receives.
+
+    These are the tracked and new files that are not ignored: the working tree as it would be
+    committed.
+    """
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],  # noqa: S607
+        cwd=REPOSITORY_ROOT,
+        capture_output=True,
+        check=True,
+    ).stdout.decode("utf-8")
+    for path in filter(None, listed.split("\0")):
+        source = REPOSITORY_ROOT / path
+        if source.is_file():
+            (target / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target / path)
 
 
 @pytest.fixture

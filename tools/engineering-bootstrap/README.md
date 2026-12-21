@@ -34,6 +34,10 @@ ruff check .
 ruff format --check .
 ```
 
+`tests/e2e/` runs `init`, `validate`, the three setup commands and `audit` on a copy of the
+template against a mocked GitHub. A template change that breaks a derived project fails there.
+Run only this flow with `python -I -m pytest tests/e2e`; it needs no token and no network.
+
 `requirements-dev.txt` includes `scripts/ci/requirements.txt`, so `jsonschema`, `pytest` and `pyyaml`
 are pinned in one place.
 
@@ -162,7 +166,8 @@ Markers and tokens are described in [Project Configuration](../../.project/READM
 
 `init` refuses, with exit code `1` and before it changes anything, a repository that is a template
 on GitHub, the template's own checkout (`is_template: true` and `template.source` equal to
-`--repo`) and a clone whose `origin` does not point to `--repo`.
+`--repo`) and a clone whose `origin` does not point to `--repo`. If GitHub rejects one of the reads,
+for example for a missing permission, `init` reports the request and also changes nothing.
 
 With `--apply --issue N` it requires a clean working tree, creates `chore/N-project-init` from the
 development branch of `project.yml` (local, else `origin/`), writes the changes, stages them and
