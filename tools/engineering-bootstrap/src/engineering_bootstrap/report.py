@@ -16,7 +16,7 @@ from typing import Any, Literal
 from engineering_bootstrap import __version__
 from engineering_bootstrap.engine import WRITE_ACTIONS, Action, Change
 
-REPORT_VERSION = "1.0"
+REPORT_VERSION = "1.1"
 TOOL_NAME = "engineering-bootstrap"
 
 Mode = Literal["dry-run", "apply"]
@@ -32,6 +32,7 @@ class Report:
         target: What the run worked on, for example a repository or a configuration directory.
         changes: All changes in execution order.
         generated_at: Time the report was created; injectable for tests.
+        health: Health check of an audit, see :meth:`~engineering_bootstrap.health.Health.to_dict`.
     """
 
     command: str
@@ -39,6 +40,7 @@ class Report:
     target: str
     changes: list[Change]
     generated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    health: dict[str, Any] | None = None
 
     @property
     def summary(self) -> dict[str, int]:
@@ -52,13 +54,18 @@ class Report:
         return [change for change in self.changes if change.details.get("drift")]
 
     @property
+    def violations(self) -> list[str]:
+        """Names of the critical health indicators that failed."""
+        return list(self.health["critical_violations"]) if self.health else []
+
+    @property
     def failed(self) -> bool:
         """True if any change failed."""
         return any(change.action is Action.FAILED for change in self.changes)
 
     def to_dict(self) -> dict[str, Any]:
         """Return the report in the layout of the JSON schema."""
-        return {
+        document = {
             "report_version": REPORT_VERSION,
             "tool": {"name": TOOL_NAME, "version": __version__},
             "command": self.command,
@@ -78,6 +85,9 @@ class Report:
                 for change in self.changes
             ],
         }
+        if self.health is not None:
+            document["health"] = self.health
+        return document
 
 
 def render_json(report: Report) -> str:
@@ -100,6 +110,8 @@ def render_text(report: Report) -> str:
         )
     summary = ", ".join(f"{count} {action}" for action, count in report.summary.items())
     lines.append(f"Summary: {summary}")
+    if report.health is not None:
+        lines.extend(_render_health(report.health))
     if report.command == "audit":
         lines.append(f"Audit: {len(report.drift)} drift item(s). Nothing was changed.")
         if report.failed:
@@ -118,3 +130,26 @@ def render_text(report: Report) -> str:
                 " you retry or roll back."
             )
     return "\n".join(lines) + "\n"
+
+
+def _render_health(health: dict[str, Any]) -> list[str]:
+    """Return the lines of the health check, security violations first."""
+    if health["score"] is None:
+        lines = [f"Health score: not available: {health['note']}"]
+    else:
+        capped = " (capped by critical violations)" if health["capped"] else ""
+        lines = [f"Health score: {health['score']}/100{capped}"]
+    if health["critical_violations"]:
+        lines.append(f"Critical violations: {', '.join(health['critical_violations'])}")
+    for indicator in health["indicators"]:
+        detail = f": {indicator['detail']}" if indicator["detail"] else ""
+        lines.append(f"  {indicator['status']:<7}  {indicator['name']}{detail}")
+    template = health["template"]
+    if template["latest"] is None:
+        lines.append(f"Template version: unknown: {template['detail']}")
+    else:
+        lines.append(
+            f"Template version: {template['configured']}, latest release {template['latest']}"
+            f" ({template['status']})"
+        )
+    return lines

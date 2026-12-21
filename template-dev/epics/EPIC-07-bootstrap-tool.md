@@ -36,7 +36,7 @@ Repeatable, idempotent GitHub setup: a phase A script with `gh`, then the `proje
 | [FEAT-026](../features/FEAT-026-branches-and-repo-settings.md) | Configure Branches and Repository Settings | 2 | high | 024 | implemented |
 | [FEAT-027](../features/FEAT-027-rulesets-and-plan-detection.md) | Apply Rulesets with Plan Detection and Solo Mode | 2 | high | 020, 026 | implemented |
 | [FEAT-028](../features/FEAT-028-project-init.md) | Initialize Derived Project and Remove Template-Only Content | 2 | critical | 002, 007, 013, 015, 024 | implemented |
-| [FEAT-029](../features/FEAT-029-validate-audit-health.md) | Implement Validate, Audit, Drift Detection and Health Score | 2 | medium | 015, 025, 026, 027 | active |
+| [FEAT-029](../features/FEAT-029-validate-audit-health.md) | Implement Validate, Audit, Drift Detection and Health Score | 2 | medium | 015, 025, 026, 027 | implemented |
 | [FEAT-030](../features/FEAT-030-bootstrap-test-suite.md) | Build Bootstrap End-to-End Test Suite | 2 | high | 025, 026, 027, 028 | planned |
 
 ## Risks and Dependencies

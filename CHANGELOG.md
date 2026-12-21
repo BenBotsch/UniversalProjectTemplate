@@ -13,6 +13,9 @@ use the scheme `vX.Y.Z`.
 
 - `project-bootstrap audit --repo` reports, without writing, how a repository differs from its
   configuration and which command fixes each difference.
+- `audit` computes a health score with separately listed security violations and compares the
+  template version with the latest release. The weights are in the new `health` section of
+  `bootstrap.yml` (`schema_version` 1.4).
 
 ### Changed
 

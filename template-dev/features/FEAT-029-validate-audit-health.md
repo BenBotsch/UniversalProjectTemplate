@@ -3,7 +3,7 @@ id: "FEAT-029"
 title: "Implement Validate, Audit, Drift Detection and Health Score"
 epic: "EPIC-07"
 phase: 2
-status: "active"
+status: "implemented"
 priority: "medium"
 effort: "m"
 target_repo: "engineering-bootstrap"
@@ -59,17 +59,17 @@ and repository.
 
 - [x] **T1:** `validate` command.
 - [x] **T2:** `audit` command with drift report.
-- [ ] **T3:** Health score and doc.
+- [x] **T3:** Health score and doc.
 
 ## Acceptance Criteria
 
-- [ ] Bootstrap produces a final validation report (§17.1).
+- [x] Bootstrap produces a final validation report (§17.1).
 - [x] A manually removed label shows as drift with the fix `sync-labels --apply`.
 
 ## Verification
 
 ```text
-python -m pytest tools/engineering-bootstrap/tests/commands
+python -I -m pytest  # in tools/engineering-bootstrap
 project-bootstrap audit --repo <test-owner>/upt-smoke --format json
 ```
 

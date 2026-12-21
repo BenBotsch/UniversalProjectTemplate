@@ -12,8 +12,7 @@ projects do not contain it.
 The core is in place: configuration loading and validation, the plan and apply engine, the
 GitHub API client and the reports. Implemented commands are `init`, `apply-profile`,
 `validate`, `sync-labels`, `configure-repo`, `apply-rulesets` and `audit --repo`. `audit --owner`
-exits with code `2` and the message "not implemented yet". The health score of `audit` is not
-implemented yet.
+exits with code `2` and the message "not implemented yet".
 
 ## Installation
 
@@ -79,8 +78,13 @@ it; in the JSON report these are `changes[].details.drift`, `expected`, `actual`
 `create` and `update` mark what that command would write. Settings that no command writes are
 `skipped` but still drift. Other `skipped` items are not: features the plan does not offer
 (including `UNPROTECTED` repositories), unmanaged labels and rulesets, and status checks that never
-ran. The exit code is `1` if there is drift or something cannot be checked. Reading settings and
-rulesets needs a token with administration access to the repository.
+ran. The exit code is `1` if there is drift, a security violation or something cannot be checked.
+Reading settings and rulesets needs a token with administration access to the repository.
+
+`audit` also judges the health of the repository: indicators that pass, fail or are unknown, a
+score from 0 to 100, security violations that cap it, and a comparison of the template version
+with the latest release. Indicators, weights and configuration:
+[Health Score](../../docs/governance/health-score.md).
 
 Options of `sync-labels`:
 
@@ -106,10 +110,10 @@ Options of `init`:
 
 Without `--config`, `init` reads `.project/bootstrap.yml` of the clone given by `--path`.
 
-Exit codes: `0` success, `1` a change failed, `audit` found drift, the configuration is invalid,
-no token is available, `apply-rulesets` found an unprotected repository or `init` refused the
-target, `2` invalid usage, an invalid `init` value, an unconfirmed `--prune` or a command that is
-not implemented yet.
+Exit codes: `0` success, `1` a change failed, `audit` found drift or a security violation, the
+configuration is invalid, no token is available, `apply-rulesets` found an unprotected repository
+or `init` refused the target, `2` invalid usage, an invalid `init` value, an unconfirmed `--prune`
+or a command that is not implemented yet.
 
 Options of `apply-profile`:
 
@@ -287,11 +291,11 @@ credential-like values with `***`, also at debug level.
 ## Report Format
 
 `--format json` and `--report-file` write a report that follows
-[report-1.0.schema.json](src/engineering_bootstrap/schemas/report-1.0.schema.json):
+[report-1.1.schema.json](src/engineering_bootstrap/schemas/report-1.1.schema.json):
 
 ```json
 {
-  "report_version": "1.0",
+  "report_version": "1.1",
   "tool": {"name": "engineering-bootstrap", "version": "0.1.0"},
   "command": "sync-labels",
   "mode": "apply",
@@ -323,6 +327,7 @@ credential-like values with `***`, also at debug level.
 | `changes[].reason` | Why the change is planned, skipped or failed |
 | `changes[].details` | Values the change writes; never secrets |
 | `changes[].applied` | `true` once the change was written |
+| `health` | Only for `audit`: `score` (or `null` with a `note`), `capped`, `critical_violations`, `indicators` and `template` |
 
 ## Architecture
 
@@ -333,6 +338,7 @@ credential-like values with `***`, also at debug level.
 | `config.py` | Reads `.project/*.yml` and validates each file against `.project/schemas/` |
 | `engine.py` | `Resource` protocol, dependency order, dry run and apply |
 | `git.py` | Local Git commands of `init`: tracked files, status, branch, stage and commit |
+| `health.py` | Health indicators, score and template version of `audit` |
 | `github.py` | Token resolution, HTTP client with pagination, rate limits, retries, typed errors and log redaction |
 | `report.py` | Text and JSON reports |
 | `resources/labels.py` | Label resource: compare, create, update, rename and delete labels |
