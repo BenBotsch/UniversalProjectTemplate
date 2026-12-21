@@ -319,7 +319,12 @@ class RepoSettingsResource:
                     f"is {current!r}, configured {setting.value!r}; not changed automatically,"
                     " change it in the repository settings"
                 )
-                changes.append(Change(self.name, setting.key, Action.SKIPPED, reason))
+                details = {
+                    "expected": setting.value,
+                    "actual": current,
+                    "fix": "change it in the repository settings",
+                }
+                changes.append(Change(self.name, setting.key, Action.SKIPPED, reason, details))
             else:
                 changes.append(
                     Change(
@@ -327,7 +332,12 @@ class RepoSettingsResource:
                         setting.key,
                         Action.UPDATE,
                         f"is {current!r}, configured {setting.value!r}",
-                        {"value": setting.value, "current": current},
+                        {
+                            "value": setting.value,
+                            "current": current,
+                            "expected": setting.value,
+                            "actual": current,
+                        },
                     )
                 )
         return changes

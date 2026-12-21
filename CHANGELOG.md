@@ -9,6 +9,11 @@ use the scheme `vX.Y.Z`.
 ## [Unreleased]
 
 <!-- template-only:start -->
+### Added
+
+- `project-bootstrap audit --repo` reports, without writing, how a repository differs from its
+  configuration and which command fixes each difference.
+
 ### Changed
 
 - `project-bootstrap validate` also runs the repository validation of the checkout given by

@@ -11,8 +11,9 @@ projects do not contain it.
 
 The core is in place: configuration loading and validation, the plan and apply engine, the
 GitHub API client and the reports. Implemented commands are `init`, `apply-profile`,
-`validate`, `sync-labels`, `configure-repo` and `apply-rulesets`. `audit` exits with code `2`
-and the message "not implemented yet".
+`validate`, `sync-labels`, `configure-repo`, `apply-rulesets` and `audit --repo`. `audit --owner`
+exits with code `2` and the message "not implemented yet". The health score of `audit` is not
+implemented yet.
 
 ## Installation
 
@@ -46,7 +47,7 @@ project-bootstrap validate [--path DIR]
 project-bootstrap sync-labels --repo OWNER/NAME [--dry-run | --apply [--prune [--yes]]]
 project-bootstrap configure-repo --repo OWNER/NAME [--dry-run | --apply]
 project-bootstrap apply-rulesets --repo OWNER/NAME [--dry-run | --apply] [--allow-unprotected]
-project-bootstrap audit --owner OWNER
+project-bootstrap audit --repo OWNER/NAME
 ```
 
 Options of every command:
@@ -69,6 +70,17 @@ trust. It writes nothing. The text report lists the first five repository errors
 | Option | Meaning |
 |---|---|
 | `--path DIR` | Root of the checkout; default the current directory. Without `--config`, its `.project/bootstrap.yml` is read |
+
+`audit` compares a repository with its configuration and writes nothing: it sends only `GET`
+requests and refuses `--apply`. Labels, branches, repository settings and rulesets are checked. The
+configuration is read from `--config`, so run it in a checkout of the project or pass that option.
+Each drift item names the resource, the expected and the actual value and the command that fixes
+it; in the JSON report these are `changes[].details.drift`, `expected`, `actual` and `fix`.
+`create` and `update` mark what that command would write. Settings that no command writes are
+`skipped` but still drift. Other `skipped` items are not: features the plan does not offer
+(including `UNPROTECTED` repositories), unmanaged labels and rulesets, and status checks that never
+ran. The exit code is `1` if there is drift or something cannot be checked. Reading settings and
+rulesets needs a token with administration access to the repository.
 
 Options of `sync-labels`:
 
@@ -94,10 +106,10 @@ Options of `init`:
 
 Without `--config`, `init` reads `.project/bootstrap.yml` of the clone given by `--path`.
 
-Exit codes: `0` success, `1` a change failed, the configuration is invalid, no token is
-available, `apply-rulesets` found an unprotected repository or `init` refused the target, `2`
-invalid usage, an invalid `init` value, an unconfirmed `--prune` or a command that is not
-implemented yet.
+Exit codes: `0` success, `1` a change failed, `audit` found drift, the configuration is invalid,
+no token is available, `apply-rulesets` found an unprotected repository or `init` refused the
+target, `2` invalid usage, an invalid `init` value, an unconfirmed `--prune` or a command that is
+not implemented yet.
 
 Options of `apply-profile`:
 
@@ -317,6 +329,7 @@ credential-like values with `***`, also at debug level.
 | Module | Responsibility |
 |---|---|
 | `cli.py` | Argument parsing, logging setup, report output and exit codes |
+| `audit.py` | Plans all resources as a dry run and describes the drift |
 | `config.py` | Reads `.project/*.yml` and validates each file against `.project/schemas/` |
 | `engine.py` | `Resource` protocol, dependency order, dry run and apply |
 | `git.py` | Local Git commands of `init`: tracked files, status, branch, stage and commit |

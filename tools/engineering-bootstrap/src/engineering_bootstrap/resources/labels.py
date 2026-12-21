@@ -135,7 +135,7 @@ class LabelResource:
                 )
                 renamed_from = current
             if current is None:
-                changes.append(self._change(spec, Action.CREATE, "missing", current_name=None))
+                changes.append(self._change(spec, Action.CREATE, "missing", current=None))
                 continue
             matched.add(current.name.lower())
             differences = _differences(current, spec)
@@ -144,10 +144,10 @@ class LabelResource:
                 reason = f"rename from alias {current.name!r}"
                 if differences:
                     reason += f"; {', '.join(differences)} differ"
-                changes.append(self._change(spec, Action.UPDATE, reason, current.name))
+                changes.append(self._change(spec, Action.UPDATE, reason, current))
             elif differences:
                 reason = f"{', '.join(differences)} differ"
-                changes.append(self._change(spec, Action.UPDATE, reason, current.name))
+                changes.append(self._change(spec, Action.UPDATE, reason, current))
             else:
                 changes.append(Change(self.name, spec.name, Action.NOOP, "matches"))
         alias_of = {alias.lower(): spec.name for spec in desired for alias in spec.aliases}
@@ -211,15 +211,18 @@ class LabelResource:
         return f"/repos/{self.repo}/labels/{quote(name, safe='')}"
 
     def _change(
-        self, spec: LabelSpec, action: Action, reason: str, current_name: str | None
+        self, spec: LabelSpec, action: Action, reason: str, current: ActualLabel | None
     ) -> Change:
         details: dict[str, Any] = {
             "name": spec.name,
             "color": spec.color,
             "description": spec.description,
         }
-        if current_name is not None:
-            details["current_name"] = current_name
+        if current is not None:
+            fields = _differences(current, spec)
+            details["current_name"] = current.name
+            details["expected"] = {name: getattr(spec, name) for name in fields}
+            details["actual"] = {name: getattr(current, name) for name in fields}
         return Change(self.name, spec.name, action, reason, details)
 
     def _usage(self, name: str) -> int | None:

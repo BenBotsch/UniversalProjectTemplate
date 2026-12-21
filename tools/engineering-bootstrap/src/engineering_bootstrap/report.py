@@ -47,6 +47,11 @@ class Report:
         return {action.value: counts.get(action, 0) for action in Action}
 
     @property
+    def drift(self) -> list[Change]:
+        """The drift entries of an audit; empty for other commands."""
+        return [change for change in self.changes if change.details.get("drift")]
+
+    @property
     def failed(self) -> bool:
         """True if any change failed."""
         return any(change.action is Action.FAILED for change in self.changes)
@@ -95,7 +100,11 @@ def render_text(report: Report) -> str:
         )
     summary = ", ".join(f"{count} {action}" for action, count in report.summary.items())
     lines.append(f"Summary: {summary}")
-    if report.mode == "dry-run":
+    if report.command == "audit":
+        lines.append(f"Audit: {len(report.drift)} drift item(s). Nothing was changed.")
+        if report.failed:
+            lines.append("Changes marked failed are broken or could not be checked.")
+    elif report.mode == "dry-run":
         if any(change.action in WRITE_ACTIONS for change in report.changes):
             lines.append("Dry run: nothing was changed. Run again with --apply to apply.")
         else:
