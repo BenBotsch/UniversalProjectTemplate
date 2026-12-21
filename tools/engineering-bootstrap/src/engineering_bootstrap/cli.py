@@ -150,9 +150,16 @@ def build_parser() -> argparse.ArgumentParser:
     validate = commands.add_parser(
         "validate",
         parents=[common],
-        help="validate the configuration; with --repo also the repository (not implemented yet)",
+        help="validate the configuration and the repository rules of a checkout, offline",
+        # Without this, the removed --repo would be read as --report-file and write a file.
+        allow_abbrev=False,
     )
-    validate.add_argument("--repo", metavar="OWNER/NAME")
+    validate.add_argument(
+        "--path",
+        type=Path,
+        default=Path("."),
+        help="root of a trusted checkout; its validator is run (default: %(default)s)",
+    )
 
     sync = commands.add_parser(
         "sync-labels", parents=[common], help="make the repository labels match labels.yml"
@@ -227,6 +234,21 @@ def validate_local(config_dir: Path) -> list[Change]:
             )
         )
     return changes
+
+
+def _validate(args: argparse.Namespace) -> Report:
+    """Check the configuration and the repository rules of a checkout without network access."""
+    root = args.path.resolve()
+    if args.config == DEFAULT_CONFIG:
+        args.config = root / DEFAULT_CONFIG
+    changes = validate_local(resolve_config_dir(args.config))
+    changes.append(project_init.run_validation(root))
+    return Report(
+        command=args.command,
+        mode="apply" if args.apply else "dry-run",
+        target=root.as_posix(),
+        changes=changes,
+    )
 
 
 def _confirm_prune(deletions: list[Change], args: argparse.Namespace) -> bool:
@@ -521,18 +543,11 @@ def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | 
         result = _apply_profile(args)
         return result if isinstance(result, int) else _emit(result, args)
 
-    if args.command != "validate" or args.repo is not None:
-        print(f"project-bootstrap {args.command}: not implemented yet", file=sys.stderr)
-        return EXIT_USAGE
+    if args.command == "validate":
+        return _emit(_validate(args), args)
 
-    config_dir = resolve_config_dir(args.config)
-    report = Report(
-        command=args.command,
-        mode="apply" if args.apply else "dry-run",
-        target=config_dir.as_posix(),
-        changes=validate_local(config_dir),
-    )
-    return _emit(report, args)
+    print(f"project-bootstrap {args.command}: not implemented yet", file=sys.stderr)
+    return EXIT_USAGE
 
 
 if __name__ == "__main__":
