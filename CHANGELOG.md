@@ -9,6 +9,13 @@ use the scheme `vX.Y.Z`.
 ## [Unreleased]
 
 <!-- template-only:start -->
+### Changed
+
+- `project-bootstrap validate` also runs the repository validation of the checkout given by
+  `--path`. The unimplemented `--repo` option is removed; `audit` will cover the live repository.
+<!-- template-only:end -->
+
+<!-- template-only:start -->
 ## [0.1.0] - 2026-12-21
 
 First release of the template.

@@ -11,9 +11,8 @@ projects do not contain it.
 
 The core is in place: configuration loading and validation, the plan and apply engine, the
 GitHub API client and the reports. Implemented commands are `init`, `apply-profile`,
-`validate` without `--repo`, which checks the local configuration, `sync-labels`, `configure-repo`
-and `apply-rulesets`. `audit` and `validate --repo` exit with code `2` and the message "not
-implemented yet".
+`validate`, `sync-labels`, `configure-repo` and `apply-rulesets`. `audit` exits with code `2`
+and the message "not implemented yet".
 
 ## Installation
 
@@ -43,7 +42,7 @@ are pinned in one place.
 ```text
 project-bootstrap init --repo OWNER/NAME [--path DIR] [--profile ID] [--dry-run | --apply --issue N]
 project-bootstrap apply-profile --profile ID [--path DIR] [--source DIR] [--dry-run | --apply] [--force]
-project-bootstrap validate [--repo OWNER/NAME]
+project-bootstrap validate [--path DIR]
 project-bootstrap sync-labels --repo OWNER/NAME [--dry-run | --apply [--prune [--yes]]]
 project-bootstrap configure-repo --repo OWNER/NAME [--dry-run | --apply]
 project-bootstrap apply-rulesets --repo OWNER/NAME [--dry-run | --apply] [--allow-unprotected]
@@ -60,6 +59,16 @@ Options of every command:
 | `--format text\|json` | Output format of the report on standard output; default `text` |
 | `--report-file PATH` | Also write the report as JSON to this file |
 | `-v`, `--verbose` | Log debug messages to standard error |
+
+`validate` checks a local checkout without network access and without a token: each file in
+`.project/` against its schema, then the repository rules with the checkout's own
+`scripts/ci/validate_repository.py`. Because it runs that script, use it only on a checkout you
+trust. It writes nothing. The text report lists the first five repository errors;
+`--format json` lists all of them.
+
+| Option | Meaning |
+|---|---|
+| `--path DIR` | Root of the checkout; default the current directory. Without `--config`, its `.project/bootstrap.yml` is read |
 
 Options of `sync-labels`:
 
