@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -56,11 +57,16 @@ def make_repo(root: Path, files: dict[str, str], is_template: bool = False) -> P
     forms = root / ".github/ISSUE_TEMPLATE"
     shutil.copytree(ROOT / ".github/ISSUE_TEMPLATE", forms)
     config = forms / "config.yml"
-    # Replace the placeholders as bootstrap does in a derived repository.
+    # Drop the template-only blocks and replace the placeholders, as init does in a derived
+    # repository.
+    derived = re.sub(
+        r"^[^\n]*template-only:start.*?template-only:end[^\n]*\n",
+        "",
+        config.read_text(encoding="utf-8"),
+        flags=re.DOTALL | re.MULTILINE,
+    )
     config.write_text(
-        config.read_text(encoding="utf-8").replace(
-            "OWNER/REPOSITORY", "example/project"
-        ),
+        derived.replace("OWNER/REPOSITORY", "example/project"),
         encoding="utf-8",
         newline="\n",
     )
@@ -89,9 +95,15 @@ def rules(findings: list) -> set[str]:
     return {finding.rule for finding in findings}
 
 
-def test_template_repository_itself_passes(capsys: pytest.CaptureFixture[str]) -> None:
+def test_repository_itself_passes(capsys: pytest.CaptureFixture[str]) -> None:
+    # Runs in the template and, after project-bootstrap init, in every derived project.
+    project = (ROOT / ".project/project.yml").read_text(encoding="utf-8")
+    is_template = (
+        re.search(r"^\s*is_template:\s*true\b", project, re.MULTILINE) is not None
+    )
     assert validate_repository.main([str(ROOT)]) == 0
-    assert validate_repository.TEMPLATE_MESSAGE in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert (validate_repository.TEMPLATE_MESSAGE in out) is is_template
 
 
 def test_clean_derived_repository_passes(tmp_path: Path) -> None:
@@ -215,6 +227,37 @@ def test_binary_files_are_skipped(tmp_path: Path) -> None:
     assert run(repo) == []
 
 
+# REPO-TEMPLATE-MARKER
+
+
+def test_leftover_template_marker_is_reported(tmp_path: Path) -> None:
+    text = (
+        "intro\n<!-- template-only:start -->\nonly here\n<!-- template-only:end -->\n"
+    )
+    findings = run(make_repo(tmp_path, {"notes.md": text}))
+    assert [(item.rule, item.file, item.line) for item in findings] == [
+        ("REPO-TEMPLATE-MARKER", "notes.md", 2),
+        ("REPO-TEMPLATE-MARKER", "notes.md", 4),
+    ]
+
+
+def test_template_markers_are_allowed_in_the_template(tmp_path: Path) -> None:
+    files = {"notes.md": "# template-only:start\nx\n# template-only:end\n"}
+    assert run(make_repo(tmp_path, files, is_template=True)) == []
+
+
+def test_template_markers_in_allowlist_and_template_only_paths_are_skipped(
+    tmp_path: Path,
+) -> None:
+    workflow = 'repository_validation:\n  placeholder_allowlist: ["notes/*"]\n'
+    files = {
+        ".project/workflow.yml": workflow,
+        "notes/markers.md": "template-only:start\n",
+        "template-dev/x.md": "template-only:end\n",
+    }
+    assert rules(run(make_repo(tmp_path, files))) == {"REPO-TEMPLATE-ONLY"}
+
+
 # REPO-DEAD-LINK-TEMPLATE
 
 
@@ -224,6 +267,53 @@ def test_readme_link_to_template_dev_fails(tmp_path: Path) -> None:
     assert [(item.rule, item.file, item.line) for item in findings] == [
         ("REPO-DEAD-LINK-TEMPLATE", "README.md", 3)
     ]
+
+
+TEMPLATE_README = (
+    "# Example\n\n"
+    "<!-- template-only:start -->\n"
+    "## Using this Template\n\n"
+    "Steps.\n"
+    "<!-- template-only:end -->\n\n"
+    "## Features\n"
+)
+
+
+@pytest.mark.parametrize("is_template", [True, False])
+def test_link_to_a_heading_in_a_template_only_block_fails(
+    tmp_path: Path, is_template: bool
+) -> None:
+    files = {
+        "README.md": TEMPLATE_README,
+        "scripts/x/README.md": "# X\n\nSee [usage](../../README.md#using-this-template).\n",
+    }
+    findings = run(make_repo(tmp_path, files, is_template=is_template))
+    dead = [item for item in findings if item.rule == "REPO-DEAD-LINK-TEMPLATE"]
+    assert [(item.file, item.line) for item in dead] == [("scripts/x/README.md", 3)]
+    assert "template-only block of README.md" in dead[0].message
+
+
+def test_same_file_link_to_a_template_only_heading_fails(tmp_path: Path) -> None:
+    readme = TEMPLATE_README + "\nSee [usage](#using-this-template).\n"
+    findings = run(make_repo(tmp_path, {"README.md": readme}, is_template=True))
+    assert [(item.rule, item.line) for item in findings] == [
+        ("REPO-DEAD-LINK-TEMPLATE", 11)
+    ]
+
+
+def test_links_inside_template_only_blocks_are_not_reported(tmp_path: Path) -> None:
+    files = {
+        "README.md": TEMPLATE_README,
+        "docs/x.md": (
+            "# X\n\n"
+            "<!-- template-only:start -->\n"
+            "[usage](../README.md#using-this-template), [plan](../template-dev/plan.md)\n"
+            "<!-- template-only:end -->\n\n"
+            "[features](../README.md#features)\n"
+        ),
+        "docs/INDEX.md": "[x](x.md)\n",
+    }
+    assert run(make_repo(tmp_path, files, is_template=True)) == []
 
 
 @pytest.mark.parametrize(

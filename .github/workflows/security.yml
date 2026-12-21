@@ -1,12 +1,11 @@
 # Security baseline: secret scanning and action pinning.
 # CodeQL, dependency and container scanning are added per technology profile.
+# Reusable workflow: ci.yml calls it for pull requests and pushes, so the quality-gate job can
+# evaluate its jobs. The weekly schedule runs it on its own.
 name: "Security"
 
 on:
-  pull_request:
-    branches: [main, develop]
-  push:
-    branches: [main, develop]
+  workflow_call:
   schedule:
     # Weekly full-history scan, Mondays at 03:17 UTC.
     - cron: "17 3 * * 1"
@@ -65,3 +64,10 @@ jobs:
           persist-credentials: false
       - name: "Check that actions are pinned to commit SHAs"
         run: python3 -I scripts/ci/check_action_pinning.py
+      - name: "Check that profile actions are pinned to commit SHAs"
+        # Profile workflows run only in derived projects (ADR-0006), so they are checked here.
+        run: |
+          shopt -s nullglob
+          for files in profiles/*/files; do
+            python3 -I scripts/ci/check_action_pinning.py "$files"
+          done

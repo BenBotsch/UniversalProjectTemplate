@@ -1,18 +1,13 @@
 # Universal quality checks for workflows, YAML, Markdown and links.
+# Reusable workflow: ci.yml calls it for pull requests and pushes, so the quality-gate job can
+# evaluate its jobs. Concurrency is controlled by ci.yml.
 name: "Quality"
 
 on:
-  pull_request:
-    branches: [main, develop]
-  push:
-    branches: [main, develop]
+  workflow_call:
 
 permissions:
   contents: read
-
-concurrency:
-  group: "quality-${{ github.workflow }}-${{ github.ref }}"
-  cancel-in-progress: true
 
 jobs:
   workflow-lint:
@@ -37,6 +32,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: zizmor --format=github .github/workflows/
+      - name: "Lint profile workflows"
+        # Profile workflows run only in derived projects (ADR-0006), so they are checked here.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          workflows=(profiles/*/files/.github/workflows/*.yml)
+          if [ "${#workflows[@]}" -eq 0 ]; then
+            echo "No profile workflows."
+            exit 0
+          fi
+          actionlint "${workflows[@]}"
+          zizmor --format=github profiles/*/files/
 
   yaml-lint:
     name: "yaml-lint"
@@ -66,7 +74,7 @@ jobs:
         with:
           persist-credentials: false
       - name: "Run markdownlint-cli2"
-        uses: DavidAnson/markdownlint-cli2-action@696eb3f2509270d7b882d2aa68347bc676e7af34 # v25.0.0
+        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
         with:
           globs: "**/*.md"
 

@@ -1,7 +1,9 @@
 # CI Scripts and Local Checks
 
-This directory contains the validators that the CI workflows run. Every CI check can be run
-locally with the commands below, from the repository root.
+This directory contains the validators that the CI workflows run. `ci.yml` calls `quality.yml`,
+`security.yml` and `pr-validation.yml` as reusable workflows, and its `quality-gate` job evaluates
+all results; it is the only required status check. Every CI check can be run locally with the
+commands below, from the repository root.
 
 ## Setup
 
@@ -25,6 +27,7 @@ other projects.
 | `ci.yml` | `repository-validation` | `python -I -m pytest tests/ci` |
 | | | `python -I scripts/ci/validate_project.py` |
 | | | `python -I scripts/ci/validate_repository.py` |
+| `ci.yml` | `bootstrap-tool` | `python -I -m pytest`, `ruff check .` and `ruff format --check .` in `tools/engineering-bootstrap/`; template repository only |
 | `quality.yml` | `workflow-lint` | `actionlint` |
 | | | `zizmor .github/workflows/` |
 | `quality.yml` | `yaml-lint` | `yamllint --strict .` |
@@ -34,6 +37,8 @@ other projects.
 | `security.yml` | `actions-pinning` | `python -I scripts/ci/check_action_pinning.py` |
 | `pr-validation.yml` | `pr-validation` | See [Pull Request Checks](#pull-request-checks) |
 | `pr-validation.yml` | `commitlint` | `python -I scripts/ci/pr_validation/validator.py commits --range develop..HEAD` |
+| `ci.yml` | `quality-gate` | See [Quality Gate Evaluation](#quality-gate-evaluation) |
+| `issue-validation.yml` | `issue-validation` | See [Issue Validation](#issue-validation); not a pull request check |
 
 Additional checks for single files:
 
@@ -76,12 +81,70 @@ python -I scripts/ci/pr_validation/validator.py commits --range develop..HEAD
 
 The exit code is `0` if every rule passed, `1` if a rule failed and `2` for invalid input.
 
+## Issue Validation
+
+`.github/workflows/issue-validation.yml` runs [issue_validation/run.py](issue_validation/run.py)
+for every `issues` event (`opened`, `edited`, `labeled`, `unlabeled`, `reopened`). It is not part
+of `ci.yml` and has no quality gate. The rules are in
+[issue_validation/validator.py](issue_validation/validator.py) and are described with their IDs in
+[Issue Management](../../docs/governance/issue-management.md#automated-validation). They are
+read from `issue_policy` in `.project/workflow.yml`, from the groups in `.project/labels.yml` and
+from the required fields of the issue forms.
+
+The runner reads the current issue, its comments and, for `agent:ready` or `status:blocked`, its
+"blocked by" dependencies through the REST API. It then:
+
+- Writes one comment, marked `<!-- issue-validation -->`, with every finding. It updates that
+  comment on later events and marks it as resolved when every rule passes. Only a comment written
+  by the workflow's own account counts.
+- Replaces `status:triage`, or a missing status, with `status:needs-info` when a rule fails, and
+  restores `status:triage` when every rule passes. The comment records that the validator set the
+  label; it never removes a `status:needs-info` label that a person set.
+- Gives an open issue without any status label but with no other finding `status:triage`.
+- Skips pull requests, closed issues and events sent by its own account. Label changes made with
+  the job token do not start new runs, so the validator cannot loop.
+
+The job needs `issues: write`. It fails only when the GitHub API or the input fails, so a failed
+read is never reported as a valid issue; rule findings are reported in the comment and the job
+summary. To check an issue locally without changing it, use either command:
+
+```text
+gh api repos/OWNER/REPOSITORY/issues/NUMBER > issue.json
+python -I scripts/ci/issue_validation/validator.py issue.json
+python -I scripts/ci/issue_validation/run.py --event event.json --dry-run
+```
+
+`validator.py` checks every rule except the blockers. `run.py --dry-run` reads the issue through
+the API with the token in `GITHUB_TOKEN` and prints the planned comment and label changes; the
+event file needs `issue.number`, `repository.full_name` and `sender.login`. The exit code of
+`validator.py` is `0` without findings, `1` with findings and `2` for invalid input. `run.py`
+returns `0` after a run, also with findings, `1` for an API error and `2` for invalid input.
+
+## Quality Gate Evaluation
+
+[evaluate_quality_gates.py](evaluate_quality_gates.py) compares the job results of a CI run with
+[.project/quality-gates.yml](../../.project/quality-gates.yml). The rules are described in the
+[Quality Model](../../docs/governance/quality-model.md#enforcement-in-ci). In CI it reads the
+changed files from the event file. Locally, download the job list of a run and pass the event
+name and the revision range:
+
+```text
+gh api --paginate "repos/OWNER/REPOSITORY/actions/runs/RUN_ID/jobs?per_page=100" > jobs.json
+python -I scripts/ci/evaluate_quality_gates.py --jobs jobs.json --event-name pull_request --range develop..HEAD
+```
+
+Without `--event` or `--range`, the changed files are unknown and every path-dependent gate
+applies. The exit code is `0` if every applicable gate passed, `1` if a gate failed and `2` for
+invalid input.
+
 ## Configuration
 
 | File | Used by |
 |---|---|
 | [.project/workflow.yml](../../.project/workflow.yml) `repository_validation` | `validate_repository.py` |
 | [.project/workflow.yml](../../.project/workflow.yml) `branching`, `pull_requests` | `pr_validation/validator.py` |
+| [.project/workflow.yml](../../.project/workflow.yml) `issue_policy`, [.project/labels.yml](../../.project/labels.yml), [.github/ISSUE_TEMPLATE/](../../.github/ISSUE_TEMPLATE/) | `issue_validation/validator.py` |
+| [.project/quality-gates.yml](../../.project/quality-gates.yml), [.project/project.yml](../../.project/project.yml) `technology.languages` | `evaluate_quality_gates.py` |
 | [.yamllint.yml](../../.yamllint.yml) | `yamllint` |
 | [.markdownlint.yaml](../../.markdownlint.yaml), [.markdownlint-cli2.yaml](../../.markdownlint-cli2.yaml) | `markdownlint-cli2` |
 | [.gitleaks.toml](../../.gitleaks.toml) | `gitleaks` |
@@ -96,5 +159,6 @@ In short:
 - Actions are pinned to a full commit SHA with the version as a comment, for example
   `uses: actions/checkout@<sha> # v7.0.1`. Look the SHA up from the action's release tag.
 - No job uses `continue-on-error`. A required check must not pass because it was skipped.
+- A new gate job is added to `ci.yml` or a workflow it calls, and to `quality-gates.yml`.
 - `run:` scripts do not interpolate untrusted event data such as titles, bodies or branch names.
 - Job ids match the `job` fields in [.project/quality-gates.yml](../../.project/quality-gates.yml).
