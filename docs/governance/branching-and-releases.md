@@ -10,12 +10,16 @@ corrected.
 | Branch | Purpose | Created from | Merged into |
 |---|---|---|---|
 | `main` | Released, stable code; default branch | Initial | Receives release and hotfix pull requests |
-| `develop` | Integration of new development | `main` | `main` through a release pull request |
-| `feature/*` | New functionality | `develop` | `develop` |
-| `fix/*` | Regular bug fixes | `develop` | `develop` |
-| `chore/*` | Maintenance, CI and documentation work | `develop` | `develop` |
+| `develop` | Regular work, committed directly | `main` | `main` through a release pull request |
+| `feature/*` | Exception: new functionality that needs its own branch | `develop` | `develop` |
+| `fix/*` | Exception: bug fix that needs its own branch | `develop` | `develop` |
+| `chore/*` | Exception: maintenance that needs its own branch | `develop` | `develop` |
 | `hotfix/*` | Urgent fix of released code | `main` | `main`, then synchronized into `develop` |
 | `release/*` | Optional release stabilization | `develop` | `main`, then synchronized into `develop` |
+
+Regular work goes to `develop` without a branch, as decided in
+[ADR-0008](../architecture/adr/0008-direct-work-on-develop.md). Use a work branch for a risky or
+long-running change, for parallel work on the same files, and for contributions from outside.
 
 ### Creating `develop`
 
@@ -30,7 +34,7 @@ git switch -c develop
 git push -u origin develop
 ```
 
-`main` stays the default branch. Pull requests for regular work target `develop` explicitly.
+`main` stays the default branch. Pull requests from work branches target `develop` explicitly.
 
 ## Branch Names
 
@@ -127,7 +131,8 @@ allows only final releases; using release-candidate tags requires extending it f
 - `main` contains released code only. A tag `vX.Y.Z` is created only on the approved release
   commit on `main`.
 - Release notes are grouped by features, fixes, performance, security and breaking changes. They
-  are generated from pull request labels.
+  are generated from pull request labels. A change committed directly to `develop` has no label;
+  take it from `CHANGELOG.md`.
 - [CHANGELOG.md](../../CHANGELOG.md) follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Release artifacts are built reproducibly in CI, not on a developer machine.
 - Release candidates and staged publication are optional.
@@ -152,14 +157,17 @@ A release is approved only if all of these are true:
 
 | Rule | `main` | `develop` |
 |---|---|---|
-| Prevent direct pushes | Yes | Yes |
-| Require a pull request before merge | Yes | Yes |
-| Require the `quality-gate` check | Yes | Yes |
-| Require resolved conversations | Yes | Yes |
+| Prevent direct pushes | Yes | No |
+| Require a pull request before merge | Yes | No |
+| Require the `quality-gate` check | Yes | No; it runs after every push |
+| Require resolved conversations | Yes | No |
 | Prevent force pushes | Yes | Yes |
 | Prevent deletion | Yes | Yes |
-| Require review | Depends on team size | Depends on team size |
+| Require review | Depends on team size | No |
 | Require release approval | Yes | Not applicable |
+
+The column for `develop` applies while `protection.direct_push_to_development` in `bootstrap.yml` is
+`true`. Otherwise `develop` has the same rules as `main`, without the release approval.
 
 `quality-gate` is the only required status check; it fails when a gate that applies was skipped,
 failed or is not implemented. Do not require individual jobs, because GitHub treats a skipped job

@@ -1,7 +1,24 @@
 # Review Policy
 
-Every change reaches `develop` or `main` through a pull request. Review makes sure that the change
-does what its issue asks for, nothing else, and that the evidence in the pull request is real.
+Every change to `develop` is checked by a review agent or a reviewer, and every change to `main` goes
+through a pull request. Review makes sure that the change does what its issue asks for, nothing else,
+and that the reported evidence is real.
+
+## Agent Review
+
+After an implementation, the agent that wrote it starts one review agent with fresh context, for
+example a subagent or a new session:
+
+- **Input:** the diff, the issue with its acceptance criteria and the checks that were run. The
+  reasoning of the author is left out, because a reviewer who knows it tends to confirm it.
+- **Task:** look for errors, missing tests, violated rules and unrelated changes. The review agent
+  reads and runs checks, but does not edit files.
+- **Result:** findings with file, line, severity and a concrete failure. The author verifies each one,
+  fixes the confirmed ones and runs the affected checks again.
+- **Limit:** one review per change. A second one is useful only after a substantial rework.
+
+The result is evidence, not an approval. Changes under [Elevated Attention](#elevated-attention) are
+also shown to the maintainer before the push. Typo and formatting changes need no agent review.
 
 ## What Reviewers Check
 
@@ -46,7 +63,8 @@ boundaries are defined in [AGENTS.md](../../AGENTS.md#agent-boundaries).
 
 ## Solo Development
 
-A project with a single maintainer still uses pull requests, but adapts review:
+A project with a single maintainer works directly on `develop` with the agent review above and uses
+pull requests for releases, hotfixes and work branches. For these pull requests:
 
 - GitHub does not count an author's own approval as a review. Do not require approving reviews or
   code owner approval on a solo account, or every merge blocks.
@@ -57,4 +75,5 @@ A project with a single maintainer still uses pull requests, but adapts review:
 - In private repositories on GitHub Free, branch protection may not be enforceable. Treat the
   rules as organizational rules and do not claim technical enforcement.
 
-When a second maintainer joins, require one approving review from someone other than the author.
+When a second maintainer joins, set `protection.direct_push_to_development` to `false` and require one
+approving review from someone other than the author.

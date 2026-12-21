@@ -12,8 +12,8 @@ what the task needs:
 1. [AGENTS.md](../AGENTS.md): binding rules for contributors and coding agents.
 2. This index: locate the documents relevant to the task.
 3. The relevant sections of those documents, and any `AGENTS.md` in the directories you change.
-4. When your change affects documented behavior, update the affected documents in the same pull
-   request.
+4. When your change affects documented behavior, update the affected documents together with
+   the change.
 
 ## Project
 
@@ -31,12 +31,12 @@ what the task needs:
 - [Branching and Releases](governance/branching-and-releases.md): branch model and names, merge strategy, SemVer, release criteria and branch protection.
 - [Branch Protection](governance/branch-protection.md): the rulesets `apply-rulesets` creates, review modes, required checks, plan limits and unprotected repositories.
 - [Commit Conventions](governance/commit-conventions.md): Conventional Commits, types, issue references and breaking changes.
-- [Review Policy](governance/review-policy.md): review checklist, elevated attention and solo development.
+- [Review Policy](governance/review-policy.md): agent review, review checklist, elevated attention and solo development.
 - [Agent Workflow](governance/agent-workflow.md): agent working cycle, reading strategy, pull request evidence, reporting and adapter files.
 - [Agent Permissions](governance/agent-permissions.md): what agents may do without approval, enforcing controls and escalation.
 - [Security Policy for Development and CI](governance/security-policy.md): security baseline, workflow review checklist, secret scanning and fork pull requests.
 - [Quality Model](governance/quality-model.md): quality characteristics, measurable gates, the quality-gate check and flaky tests.
-- [Documentation Policy](governance/documentation-policy.md): where information lives, when to update documents and when to write an ADR.
+- [Documentation Policy](governance/documentation-policy.md): where information lives, README structure, when to update documents and when to write an ADR.
 - [Health Score](governance/health-score.md): the indicators, weights and security violations of `project-bootstrap audit`.
 
 ## Architecture
@@ -49,6 +49,7 @@ what the task needs:
 - [ADR-0004: Squash into develop, Merge Commits into main](architecture/adr/0004-merge-policy.md)
 - [ADR-0005: Squash Hotfixes into main](architecture/adr/0005-squash-hotfixes.md)
 - [ADR-0006: Apply Technology Profiles as Anchored Blocks and Own Files](architecture/adr/0006-technology-profiles.md)
+- [ADR-0008: Work Directly on develop](architecture/adr/0008-direct-work-on-develop.md)
 
 ## Features
 

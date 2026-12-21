@@ -1,6 +1,6 @@
 # What bootstrap provisions when a project is created or updated from the template.
 # Project convention, not a native GitHub file: only the bootstrap tool reads it.
-schema_version: "1.4"
+schema_version: "1.5"
 bootstrap:
   create_develop_branch: true
   synchronize_labels: true
@@ -65,11 +65,15 @@ repository_settings:
 # Rulesets applied by "project-bootstrap apply-rulesets" (spec sections 8.7 and 14.2) to the
 # default and development branch of project.yml: no deletion, no force push, changes only through
 # pull requests with resolved conversations, merge methods from workflow.yml. No bypass actors.
+# direct_push_to_development relaxes this for the development branch only.
 # See docs/governance/branch-protection.md for what each GitHub plan enforces.
 protection:
   # solo: no approval required, because authors cannot approve their own pull requests.
   # team: one approval, code owner review, approvals dismissed on new pushes.
   mode: "solo"
+  # true: work is pushed to the development branch directly; it keeps only the protection against
+  # deletion and force pushes. The default branch always requires a pull request. See ADR-0008.
+  direct_push_to_development: true
   # Required only after the check has reported once on the branch; until then it is skipped.
   required_status_checks: ["quality-gate"]
   # Release tags that cannot be moved or deleted.

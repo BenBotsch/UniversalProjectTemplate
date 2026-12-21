@@ -20,7 +20,8 @@ version numbers are derived from them, so a wrong type is a wrong release note.
 - **description:** imperative mood, lowercase start, no trailing period, for example
   `add image analysis endpoint`.
 - **body:** optional; explains why the change was made, wrapped at about 72 characters.
-- **footers:** `Refs: #<number>`, `BREAKING CHANGE: <text>` and other `Token: value` lines.
+- **footers:** `Refs: #<number>`, `BREAKING CHANGE: <text>` and other `Token: value` lines. Coding
+  agents never add `Co-Authored-By` or a tool signature; the committer is responsible for the change.
 
 ## Types
 

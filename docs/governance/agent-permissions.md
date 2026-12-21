@@ -13,7 +13,9 @@ details them and names the control that enforces each one.
 | Run tests in an isolated environment | Yes, if safe | When the run has external side effects |
 | Create issues and draft pull requests | According to project policy | Optional |
 | Add dependencies | After review of the dependency | When the risk is elevated |
-| Change `main` or `develop` directly | No | Exceptional case only |
+| Commit to `develop` locally | Within the scope of the issue | Project policy |
+| Push to `develop` or a work branch | No | Yes, per push |
+| Change `main` directly | No | Exceptional case only |
 | Change secrets, access rights or security settings | No | Yes |
 | Publish a release | No | Yes |
 | Destructive data operations | No | Yes |
@@ -70,7 +72,8 @@ organizational control as technically enforced.
 
 | Restricted action | Technical control | Without the technical control |
 |---|---|---|
-| Change `main` or `develop` directly | Branch protection or ruleset: require a pull request, block force pushes and deletion | Organizational: agents push only to work branches |
+| Change `main` directly | Branch protection or ruleset: require a pull request, block force pushes and deletion | Organizational: agents never push to `main` |
+| Push to `develop` | Ruleset: block force pushes and deletion; the push itself is not blocked | Organizational: the agent asks before every push |
 | Merge a pull request | Branch protection: required checks and reviews; without a standing merge approval, the agent's token lacks merge rights | Organizational: a human merges, or the agent merges under a standing merge approval |
 | Publish a release, create or move a tag | Release workflow in a protected environment with required reviewers; tag rulesets | Organizational: releases and tags only after explicit approval |
 | Change secrets, access rights or security settings | Separate roles: the agent's token has no admin scope; secrets are stored as protected secrets, available only in protected environments | Organizational: the agent never requests these scopes |

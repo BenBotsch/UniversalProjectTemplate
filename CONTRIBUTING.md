@@ -29,12 +29,14 @@ set the required labels. Label rules are described in
 
 ## Branches
 
-- `main` holds released code; `develop` is the integration branch.
-- Create branches from `develop` as `<purpose>/<issue-number>-<short-summary>`, for example
-  `feature/42-document-cropping` or `fix/77-empty-input`.
+- `main` holds released code and changes only through release and hotfix pull requests.
+- Maintainers and their agents commit regular work to `develop` directly.
+- A work branch is the exception, for example for a risky change or parallel work. Outside
+  contributors always use one. Create it from `develop` as `<purpose>/<issue-number>-<short-summary>`,
+  for example `feature/42-document-cropping` or `fix/77-empty-input`.
 - Urgent production fixes use `hotfix/<issue-number>-<summary>` from `main` and are merged back
   into `develop` afterwards.
-- Never push directly to `main` or `develop`.
+- Never push directly to `main`.
 
 The branch model is configured in [.project/workflow.yml](.project/workflow.yml).
 
@@ -51,11 +53,13 @@ Refs: #<issue-number>
 ```
 
 Allowed types: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `build`, `ci`, `chore`. Mark
-incompatible changes with `!` after the type or with a `BREAKING CHANGE:` footer.
+incompatible changes with `!` after the type or with a `BREAKING CHANGE:` footer. Do not add
+`Co-Authored-By` trailers or signatures of coding agents.
 
 ## Tests and Checks
 
-Run all applicable checks before you open a pull request, and report the actual results.
+Run all applicable checks before you push to `develop` or open a pull request, and report the actual
+results.
 
 The commands for every CI check, and how to install the tools, are listed in
 [scripts/ci/README.md](scripts/ci/README.md). Format, lint, type check, build and test commands
@@ -65,6 +69,8 @@ set up.
 Never disable, skip or weaken a check to make a pull request pass.
 
 ## Pull Requests
+
+Pull requests are needed for work branches, releases and hotfixes.
 
 - Target `develop`; only release and hotfix pull requests target `main`.
 - Use a Conventional Commit title and fill in every section of the pull request template.
@@ -76,7 +82,7 @@ Never disable, skip or weaken a check to make a pull request pass.
 
 ## Documentation and Decisions
 
-- Update documentation that is affected by your change in the same pull request.
+- Update documentation that is affected by your change together with the change.
 - Record significant architecture decisions as ADRs in `docs/architecture/adr/`.
 - Link to existing documents instead of copying their content.
 
@@ -93,4 +99,5 @@ A change is done when:
 - Applicable tests and quality checks were run and pass.
 - Affected documentation is updated.
 - No unresolved critical security issue is introduced.
-- The change was reviewed and merged through a pull request.
+- A [review agent](docs/governance/review-policy.md#agent-review) or a reviewer checked the change.
+- The change is on `develop`, directly or through a pull request.

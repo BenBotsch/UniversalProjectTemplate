@@ -7,19 +7,18 @@ documents.
 
 1. **Specify the issue.** Fill in the issue form, complete triage and set `status:ready`; see
    [Issue Management](issue-management.md#triage-procedure).
-2. **Create the branch** from `develop` with the issue number, for example
-   `feature/42-auto-crop` or `fix/77-empty-response`; see
-   [Branch Names](branching-and-releases.md#branch-names). Set the issue to `status:in-progress`.
-3. **Commit in small steps** with [Conventional Commits](commit-conventions.md).
-4. **Open a pull request against `develop`.** Use a Conventional Commit title, reference the
-   issue with `Refs: #<number>` and fill in every section of the template. Set the issue to
-   `status:review`.
-5. **Run the checks and get a review.** CI runs automatically; run the local checks listed in
-   [CONTRIBUTING.md](../../CONTRIBUTING.md#tests-and-checks) before. Review follows the
-   [Review Policy](review-policy.md).
-6. **Merge into `develop`** with the configured
-   [merge strategy](branching-and-releases.md#merge-strategy). Close the issue if its acceptance
-   criteria are met; merges into `develop` do not close it automatically.
+2. **Update `develop`** and set the issue to `status:in-progress`. Create a branch only for the
+   exceptions named in the [Branch Model](branching-and-releases.md#branch-model).
+3. **Implement and run the checks** listed in
+   [CONTRIBUTING.md](../../CONTRIBUTING.md#tests-and-checks).
+4. **Get the change reviewed** by a review agent and fix the confirmed findings; see
+   [Agent Review](review-policy.md#agent-review).
+5. **Commit to `develop`** in small steps with [Conventional Commits](commit-conventions.md) and
+   `Refs: #<number>`. On a work branch, open a pull request against `develop` instead, fill in every
+   section of the template and merge it with the configured
+   [merge strategy](branching-and-releases.md#merge-strategy).
+6. **Push after approval and watch CI.** Fix a failing run before you continue with other work. Close
+   the issue if its acceptance criteria are met; commits on `develop` do not close it automatically.
 
 ## Releases
 

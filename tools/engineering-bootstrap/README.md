@@ -242,7 +242,7 @@ administration access to the repository. Resource `rulesets`, one change per rul
 | Key | Applies to | Source |
 |---|---|---|
 | `bootstrap-default-branch` | Default branch | Branch from `project.yml`, merge methods from `workflow.yml`, review mode and required checks from `protection` |
-| `bootstrap-development-branch` | Development branch | As above |
+| `bootstrap-development-branch` | Development branch | As above. With `protection.direct_push_to_development: true` only deletion and force pushes are blocked; no pull request, review or status check is required |
 | `bootstrap-release-tags` | `refs/tags/<protection.release_tag_pattern>`; `skipped` when not set | `protection.release_tag_pattern` |
 | `<ruleset>:<check>` | A required check that never reported on the branch | `skipped`: the check is not required yet, because it would block every merge |
 | `other:<name>` | A ruleset with another name | `skipped`: reported, never changed |

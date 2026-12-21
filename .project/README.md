@@ -4,7 +4,7 @@ The files in `.project/` describe the project in machine-readable form. They are
 convention, not native GitHub configuration**: GitHub ignores them. They take effect only through
 the bootstrap tool, the CI validators and the dashboard. A field that no tool reads has no effect.
 
-Every file starts with `schema_version`. The current version is `"1.4"` for `bootstrap.yml`, `"1.2"`
+Every file starts with `schema_version`. The current version is `"1.5"` for `bootstrap.yml`, `"1.2"`
 for `workflow.yml` and `quality-gates.yml`, and `"1.1"` for `labels.yml` and `project.yml`. A
 change to the structure of a file requires a new schema version and a migration note; see [Migrations](#migrations).
 
@@ -127,6 +127,7 @@ one language lacks one, the covered gate still applies and fails as `not_impleme
 | `repository_settings.actions.can_approve_pull_request_reviews` | `true`, `false` |
 | `repository_settings.security.*` | `true`, `false` for `dependabot_alerts`, `dependabot_security_updates`, `secret_scanning`, `secret_scanning_push_protection`, `private_vulnerability_reporting` |
 | `protection.mode` | `solo` (no required approval), `team` (one approval, code owner review, stale approvals dismissed) |
+| `protection.direct_push_to_development` | Optional; `true` lets work reach the development branch by direct push and protects it only against deletion and force pushes. `false` or omitted requires pull requests there as well. The default branch is not affected |
 | `protection.required_status_checks` | Check names, for example the CI job name `quality-gate`; each is required only after it has reported once on the branch |
 | `protection.release_tag_pattern` | Optional; release tag pattern without `refs/tags/`, for example `v*`. Omit it to leave tags unprotected |
 | `init.license` | SPDX id of a license that the GitHub licenses API offers, for example `MIT` or `Apache-2.0`, or `none` for no license ("All rights reserved") |
@@ -206,3 +207,4 @@ only when `is_template` is `false`. `--format json` prints the findings for othe
 | `bootstrap.yml` | `1.1` | `1.2` | Adds the required section `protection` with the review mode, the required status checks and the optional release tag pattern, read by `project-bootstrap apply-rulesets` | Set `schema_version: "1.2"` and copy the `protection` section of this template; use `mode: "team"` when more than one maintainer reviews. `validate_project.py` still accepts `1.0` and `1.1`, but `apply-rulesets` rejects them. |
 | `bootstrap.yml` | `1.2` | `1.3` | Adds the required section `init` with the required `license` and the optional `code_owner` and `copyright_holder`, read by `project-bootstrap init` | Set `schema_version: "1.3"` and add `init:` with `license: "MIT"` or the project's license. `validate_project.py` still accepts `1.0` to `1.2`; `init` reads the section only in the template checkout it initializes. |
 | `bootstrap.yml` | `1.3` | `1.4` | Adds the required section `health` with `critical_score_cap` and the indicator `weights` of the [health score](../docs/governance/health-score.md), read by `project-bootstrap audit` | Set `schema_version: "1.4"` and copy the `health` section of this template. `validate_project.py` still accepts `1.0` to `1.3`; `audit` then reports indicators without a score. |
+| `bootstrap.yml` | `1.4` | `1.5` | Adds the optional field `protection.direct_push_to_development`, decided in [ADR-0008](../docs/architecture/adr/0008-direct-work-on-develop.md) and read by `project-bootstrap apply-rulesets` | Set `schema_version: "1.5"`. Without the field nothing changes; add `direct_push_to_development: true` and run `apply-rulesets` to work directly on the development branch. |

@@ -15,17 +15,19 @@ Find related code, tests, interfaces and dependencies
    |
 Plan minimal scoped change
    |
-Implement on feature/fix branch
+Implement on develop (branch only as an exception)
    |
 Run tests, lint, security checks
    |
 Update affected docs and ADR (if needed)
    |
-Create PR with issue reference, evidence and risk summary
+Review by an agent with fresh context, fix confirmed findings
    |
-Human/authorized review and CI gates
+Commit with issue reference
    |
-Merge and update issue status
+Push after approval, CI gates
+   |
+Report evidence and update issue status
 ```
 
 1. **Receive the issue.** Work starts from a GitHub issue in `status:ready`. An issue labeled
@@ -39,24 +41,24 @@ Merge and update issue status
 4. **Plan a minimal change** that satisfies the acceptance criteria. For nontrivial work, write
    the plan down, for example in the issue or the pull request description. Note risks and
    affected interfaces.
-5. **Implement on a work branch** created from `develop`, named
-   `<purpose>/<issue-number>-<short-summary>`; see
-   [Branch Names](branching-and-releases.md#branch-names). Commit with
-   [Conventional Commits](commit-conventions.md).
+5. **Implement on `develop`.** Use a work branch only for the exceptions in the
+   [Branch Model](branching-and-releases.md#branch-model).
 6. **Run the checks** defined by the project: format, lint, type check, build, tests and security
    checks. The commands are listed in [CONTRIBUTING.md](../../CONTRIBUTING.md#tests-and-checks).
    Fix failures; never skip or weaken a check.
 7. **Update affected documentation** and write an ADR where the
    [documentation policy](documentation-policy.md) requires one.
-8. **Open a pull request** against `develop` with the [evidence](#pull-request-evidence) below.
-9. **Review and CI gates.** A human or an authorized reviewer reviews the pull request; required
-   checks must pass. See the [Review Policy](review-policy.md).
-10. **Merge and update the issue.** An authorized person merges, or the agent merges under a
-    [standing merge approval](agent-permissions.md#standing-merge-approval) once every required
-    check passes. The issue status is updated as described in the
-    [status lifecycle](issue-management.md#status-lifecycle); the issues the pull request
-    completes are closed. Without a standing approval an agent merges only with explicit
-    authorization for that pull request; see [Agent Permissions](agent-permissions.md).
+8. **Let a review agent check the change** as described in
+   [Agent Review](review-policy.md#agent-review), fix the confirmed findings and run the affected
+   checks again.
+9. **Commit** with [Conventional Commits](commit-conventions.md) and `Refs: #<number>`, without a
+   `Co-Authored-By` trailer. On a work branch, open a pull request against `develop` with the
+   [evidence](#pull-request-evidence) below; an authorized person merges it, or the agent merges it
+   under a [standing merge approval](agent-permissions.md#standing-merge-approval).
+10. **Push after approval and update the issue.** Watch the CI run of the push and fix a failure
+    first. Update the issue as described in the
+    [status lifecycle](issue-management.md#status-lifecycle), and close it when its acceptance
+    criteria are met.
 
 If work cannot continue, set `status:blocked`, name the blocker and stop instead of working
 around it.
@@ -95,6 +97,7 @@ Every pull request description and final agent message summarizes the items list
 Changes:   <what changed, files affected>
 Checks:    <command> -> <result>, for each executed check
 Skipped:   <check> -> <reason>, or "none"
+Review:    <findings fixed and rejected>, or "no findings"
 Risks:     <remaining risks, limitations, follow-ups>, or "none"
 Refs:      #<issue>, #<pull request>
 ```

@@ -28,8 +28,10 @@ GITHUB_ACTIONS_APP = 15368
 
 @pytest.fixture
 def files(template_config_dir: Path) -> Files:
-    """Return the parsed configuration of the template."""
-    return copy.deepcopy(load_config(template_config_dir).files)
+    """Return the template configuration with pull requests required on both branches."""
+    parsed = copy.deepcopy(load_config(template_config_dir).files)
+    parsed["bootstrap"]["protection"]["direct_push_to_development"] = False
+    return parsed
 
 
 @pytest.fixture
@@ -87,6 +89,47 @@ def test_desired_rulesets_come_from_project_workflow_and_bootstrap(files: Files)
     assert specs[TAGS].target == "tag"
     assert specs[TAGS].include == ("refs/tags/v*",)
     assert [r["type"] for r in specs[TAGS].rules] == ["deletion", "update"]
+
+
+def test_template_allows_direct_pushes_to_the_development_branch_only(
+    template_config_dir: Path,
+) -> None:
+    specs = by_name(load_config(template_config_dir).files)
+
+    assert [r["type"] for r in specs[DEVELOP].rules] == ["deletion", "non_fast_forward"]
+    assert specs[DEVELOP].required_checks == ()
+    assert [r["type"] for r in specs[MAIN].rules] == [
+        "deletion",
+        "non_fast_forward",
+        "pull_request",
+    ]
+    assert specs[MAIN].required_checks == ("quality-gate",)
+
+
+def test_without_the_direct_push_field_pull_requests_stay_required(files: Files) -> None:
+    del files["bootstrap"]["protection"]["direct_push_to_development"]
+
+    specs = by_name(files)
+
+    assert specs[DEVELOP].rules == specs[MAIN].rules
+    assert specs[DEVELOP].required_checks == ("quality-gate",)
+
+
+def test_direct_pushes_remove_the_pull_request_rule_and_the_required_check(
+    client: GitHubClient, files: Files, fake_repository: FakeRepository
+) -> None:
+    for branch in ("main", "develop"):
+        fake_repository.check_runs[(branch, "quality-gate")] = GITHUB_ACTIONS_APP
+    run(client, files, apply=True)
+    files["bootstrap"]["protection"]["direct_push_to_development"] = True
+
+    result = run(client, files, apply=True)
+
+    assert result[DEVELOP].action is Action.UPDATE
+    assert result[MAIN].action is Action.NOOP
+    develop = stored(fake_repository, DEVELOP)
+    assert [r["type"] for r in develop["rules"]] == ["deletion", "non_fast_forward"]
+    assert run(client, files, apply=False)[DEVELOP].action is Action.NOOP
 
 
 def test_team_mode_requires_an_approval_and_code_owner_review(files: Files) -> None:
