@@ -112,6 +112,8 @@ class InitValues:
         copyright_holder: Holder named in ``LICENSE`` or the README.
         year: Copyright year.
         license: License to write, or ``None`` for no license ("All rights reserved").
+        license_from_config: No ``--license`` was given, so an initialized project keeps its
+            license.
     """
 
     repo: str
@@ -123,6 +125,7 @@ class InitValues:
     copyright_holder: str
     year: int
     license: License | None
+    license_from_config: bool = False
 
     @property
     def owner(self) -> str:
@@ -287,6 +290,7 @@ def values_from_github(
         copyright_holder=holder,
         year=year,
         license=license_,
+        license_from_config=options.license is None,
     )
 
 
@@ -533,6 +537,17 @@ class Snapshot:
     license_text: str | None
 
 
+def _is_initialized(actual: Snapshot) -> bool:
+    """Return whether an earlier init completed in this working tree.
+
+    Both signs are needed: an edited ``is_template`` alone must not keep the template's license.
+    """
+    if actual.present_template_only:
+        return False
+    project = yaml.safe_load(actual.texts.get(PROJECT_FILE) or "") or {}
+    return project.get("project", {}).get("is_template") is False
+
+
 @dataclass
 class InitResource:
     """Engine resource that initializes the working tree of a local clone.
@@ -577,8 +592,10 @@ class InitResource:
         self._content = {}
         changes = self._template_only_changes(actual)
         changes.append(self._project_change(actual))
-        changes.append(self._license_change(actual, desired))
-        changes.extend(self._text_changes(actual, desired))
+        # A later run must not replace the license the project chose with the configured one.
+        keep_license = desired.license_from_config and _is_initialized(actual)
+        changes.append(self._license_change(actual, desired, keep=keep_license))
+        changes.extend(self._text_changes(actual, desired, keep_license=keep_license))
         return changes
 
     def apply(self, change: Change) -> None:
@@ -642,7 +659,10 @@ class InitResource:
             self.name, PROJECT_FILE, Action.UPDATE, f"set {', '.join(fields)}", {"fields": fields}
         )
 
-    def _license_change(self, actual: Snapshot, values: InitValues) -> Change:
+    def _license_change(self, actual: Snapshot, values: InitValues, *, keep: bool) -> Change:
+        if keep:
+            reason = "kept; pass --license to change it"
+            return Change(self.name, LICENSE_FILE, Action.NOOP, reason)
         desired = values.license_text()
         if desired is None or values.license is None:
             if actual.license_text is None:
@@ -660,7 +680,9 @@ class InitResource:
             return True
         return any(fnmatch.fnmatchcase(path, glob) for glob in self.settings.placeholder_allowlist)
 
-    def _text_changes(self, actual: Snapshot, values: InitValues) -> list[Change]:
+    def _text_changes(
+        self, actual: Snapshot, values: InitValues, *, keep_license: bool
+    ) -> list[Change]:
         pattern = token_pattern(self.settings.placeholder_tokens)
         replacements = values.replacements()
         changes: list[Change] = []
@@ -681,7 +703,7 @@ class InitResource:
                 if counts:
                     details["placeholders"] = dict(sorted(counts.items()))
                 unknown.update(match.group(0) for match in pattern.finditer(new))
-            if path == README_FILE:
+            if path == README_FILE and not keep_license:
                 with_license = set_section(new, LICENSE_HEADING, values.license_sentence())
                 if with_license != new:
                     details["license_section"] = True

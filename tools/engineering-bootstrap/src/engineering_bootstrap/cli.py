@@ -3,8 +3,9 @@
 Every command runs as a dry run unless ``--apply`` is given. Exit codes:
 
 - ``0``: the run succeeded.
-- ``1``: a change failed, the configuration is invalid, no token is available, or
-  ``apply-rulesets`` found an unprotected repository without ``--allow-unprotected``.
+- ``1``: a change failed, ``audit`` found drift or a security violation, the configuration is
+  invalid, no token is available, or ``apply-rulesets`` found an unprotected repository without
+  ``--allow-unprotected``.
 - ``2``: invalid usage, an unconfirmed prune, or a command that is not implemented yet.
 
 ``init`` refuses to run against a template repository with exit code ``1``, and so does
@@ -24,6 +25,7 @@ from pathlib import Path
 import httpx
 
 from engineering_bootstrap import __version__
+from engineering_bootstrap.audit import run_audit
 from engineering_bootstrap.config import (
     CONFIG_NAMES,
     ConfigError,
@@ -37,10 +39,12 @@ from engineering_bootstrap.git import Git, GitError
 from engineering_bootstrap.github import (
     AuthenticationError,
     GitHubClient,
+    GitHubError,
     RedactingFilter,
     install_redaction,
     resolve_token,
 )
+from engineering_bootstrap.health import evaluate_health
 from engineering_bootstrap.report import Report, render_json, render_text
 from engineering_bootstrap.resources import init as project_init
 from engineering_bootstrap.resources import profiles
@@ -150,9 +154,16 @@ def build_parser() -> argparse.ArgumentParser:
     validate = commands.add_parser(
         "validate",
         parents=[common],
-        help="validate the configuration; with --repo also the repository (not implemented yet)",
+        help="validate the configuration and the repository rules of a checkout, offline",
+        # Without this, the removed --repo would be read as --report-file and write a file.
+        allow_abbrev=False,
     )
-    validate.add_argument("--repo", metavar="OWNER/NAME")
+    validate.add_argument(
+        "--path",
+        type=Path,
+        default=Path("."),
+        help="root of a trusted checkout; its validator is run (default: %(default)s)",
+    )
 
     sync = commands.add_parser(
         "sync-labels", parents=[common], help="make the repository labels match labels.yml"
@@ -187,9 +198,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     audit = commands.add_parser(
-        "audit", parents=[common], help="audit the repositories of an owner (not implemented yet)"
+        "audit",
+        parents=[common],
+        help="report how a repository differs from its configuration (read-only)",
     )
-    audit.add_argument("--owner", required=True, metavar="OWNER")
+    target = audit.add_mutually_exclusive_group(required=True)
+    target.add_argument("--repo", metavar="OWNER/NAME")
+    target.add_argument(
+        "--owner", metavar="OWNER", help="all repositories of an owner (not implemented yet)"
+    )
     return parser
 
 
@@ -227,6 +244,21 @@ def validate_local(config_dir: Path) -> list[Change]:
             )
         )
     return changes
+
+
+def _validate(args: argparse.Namespace) -> Report:
+    """Check the configuration and the repository rules of a checkout without network access."""
+    root = args.path.resolve()
+    if args.config == DEFAULT_CONFIG:
+        args.config = root / DEFAULT_CONFIG
+    changes = validate_local(resolve_config_dir(args.config))
+    changes.append(project_init.run_validation(root))
+    return Report(
+        command=args.command,
+        mode="apply" if args.apply else "dry-run",
+        target=root.as_posix(),
+        changes=changes,
+    )
 
 
 def _confirm_prune(deletions: list[Change], args: argparse.Namespace) -> bool:
@@ -349,6 +381,35 @@ def _apply_rulesets(
     )
 
 
+def _audit(args: argparse.Namespace, transport: httpx.BaseTransport | None) -> Report | int:
+    if args.owner is not None:
+        print("project-bootstrap audit --owner: not implemented yet", file=sys.stderr)
+        return EXIT_USAGE
+    if args.apply:
+        print("audit never writes; run the fix commands of its report", file=sys.stderr)
+        return EXIT_USAGE
+    prepared = _prepare_remote(args)
+    if isinstance(prepared, int):
+        return prepared
+    config, token = prepared
+
+    config_path = None if args.config == DEFAULT_CONFIG else args.config
+    with GitHubClient(token, transport=transport, read_only=True) as client:
+        try:
+            changes = run_audit(client, args.repo, config, config_path)
+        except ValueError as exc:
+            print(f"invalid configuration: {exc}", file=sys.stderr)
+            return EXIT_FAILED
+        health = evaluate_health(client, args.repo, config, changes)
+    return Report(
+        command=args.command,
+        mode="dry-run",
+        target=args.repo,
+        changes=changes,
+        health=health.to_dict(),
+    )
+
+
 def _load_profile(source: Path, profile_id: str) -> profiles.Profile | int:
     try:
         return profiles.load_profile(source, profile_id)
@@ -433,8 +494,8 @@ def _init(args: argparse.Namespace, transport: httpx.BaseTransport | None) -> Re
     )
 
     with GitHubClient(token, transport=transport) as client:
-        repository = client.get_json(f"/repos/{args.repo}")
         try:
+            repository = client.get_json(f"/repos/{args.repo}")
             project_init.check_target(git, args.repo, repository, config.files["project"])
             values = project_init.values_from_github(
                 client,
@@ -450,6 +511,9 @@ def _init(args: argparse.Namespace, transport: httpx.BaseTransport | None) -> Re
         except ValueError as exc:
             print(f"init: {exc}", file=sys.stderr)
             return EXIT_USAGE
+        except GitHubError as exc:
+            print(f"init failed, nothing was changed: {exc}", file=sys.stderr)
+            return EXIT_FAILED
 
     try:
         replacements = profiles.replacements_for(values.name, values.description)
@@ -495,7 +559,7 @@ def _emit(report: Report, args: argparse.Namespace) -> int:
         except OSError as exc:
             print(f"cannot write report file {args.report_file}: {exc.strerror}", file=sys.stderr)
             return EXIT_FAILED
-    return EXIT_FAILED if report.failed else EXIT_OK
+    return EXIT_FAILED if report.failed or report.drift or report.violations else EXIT_OK
 
 
 def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | None = None) -> int:
@@ -513,6 +577,7 @@ def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | 
         "sync-labels": _sync_labels,
         "configure-repo": _configure_repo,
         "apply-rulesets": _apply_rulesets,
+        "audit": _audit,
     }
     if args.command in remote_commands:
         result = remote_commands[args.command](args, transport)
@@ -521,18 +586,7 @@ def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | 
         result = _apply_profile(args)
         return result if isinstance(result, int) else _emit(result, args)
 
-    if args.command != "validate" or args.repo is not None:
-        print(f"project-bootstrap {args.command}: not implemented yet", file=sys.stderr)
-        return EXIT_USAGE
-
-    config_dir = resolve_config_dir(args.config)
-    report = Report(
-        command=args.command,
-        mode="apply" if args.apply else "dry-run",
-        target=config_dir.as_posix(),
-        changes=validate_local(config_dir),
-    )
-    return _emit(report, args)
+    return _emit(_validate(args), args)
 
 
 if __name__ == "__main__":

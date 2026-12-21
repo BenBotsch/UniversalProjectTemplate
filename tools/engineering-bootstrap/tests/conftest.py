@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import base64
 import copy
+import hashlib
 import json
 import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
@@ -12,8 +15,10 @@ from urllib.parse import unquote
 import httpx
 import pytest
 
+from engineering_bootstrap.cli import EXIT_OK, main
 from engineering_bootstrap.config import CONFIG_NAMES
 
+REPO = "octo/demo"
 SCHEMA = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -124,6 +129,25 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 MERGE_FIELDS = ("allow_squash_merge", "allow_merge_commit", "allow_rebase_merge")
 
 
+def copy_template(target: Path) -> None:
+    """Copy the files a repository created from the template receives.
+
+    These are the tracked and new files that are not ignored: the working tree as it would be
+    committed.
+    """
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],  # noqa: S607
+        cwd=REPOSITORY_ROOT,
+        capture_output=True,
+        check=True,
+    ).stdout.decode("utf-8")
+    for path in filter(None, listed.split("\0")):
+        source = REPOSITORY_ROOT / path
+        if source.is_file():
+            (target / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target / path)
+
+
 @pytest.fixture
 def template_config_dir(tmp_path: Path) -> Path:
     """Return a copy of the template's own ``.project`` directory."""
@@ -148,6 +172,10 @@ class FakeRepository:
             private repository.
         rulesets: Rulesets by ID, as ``GET /rulesets/{id}`` returns them.
         check_runs: GitHub App ID of the latest run per ``(branch, check name)``.
+        files: Content per path, the same on every branch.
+        truncated: GitHub truncated the file list.
+        secret_alerts: Open secret scanning alerts; None answers like a disabled scanner.
+        releases: Tag of the latest release per repository.
         requests: ``(method, path)`` of every request, for assertions.
     """
 
@@ -192,6 +220,10 @@ class FakeRepository:
         self.rulesets_available = True
         self.rulesets: dict[int, dict[str, Any]] = {}
         self.check_runs: dict[tuple[str, str], int] = {}
+        self.files: dict[str, str] = {}
+        self.truncated = False
+        self.secret_alerts: list[dict[str, Any]] | None = None
+        self.releases: dict[str, str] = {}
         self.requests: list[tuple[str, str]] = []
 
     def make_private(self) -> None:
@@ -213,6 +245,9 @@ class FakeRepository:
         self.requests.append((method, path))
         base = f"/repos/{self.repo}"
         body = json.loads(request.content) if request.content else {}
+        if method == "GET" and path.endswith("/releases/latest"):
+            tag = self.releases.get(path[len("/repos/") : -len("/releases/latest")])
+            return _not_found() if tag is None else httpx.Response(200, json={"tag_name": tag})
         if not path.startswith(base):
             return _not_found()
         sub = path[len(base) :]
@@ -220,6 +255,13 @@ class FakeRepository:
             return httpx.Response(200, json=self.settings)
         if sub == "" and method == "PATCH":
             return self._patch(body)
+        if sub == "/secret-scanning/alerts" and method == "GET":
+            if self.secret_alerts is None:
+                return _not_found()
+            query = request.url.params
+            if query.get("state") != "open" or query.get("hide_secret") != "true":
+                return httpx.Response(400, json={"message": "expected open alerts without secrets"})
+            return httpx.Response(200, json=self.secret_alerts)
         if sub.startswith("/git/"):
             return self._git(method, sub, body)
         if sub == "/topics" and method == "PUT":
@@ -277,6 +319,21 @@ class FakeRepository:
         self.rulesets[ruleset_id] = stored
         return ruleset_id
 
+    def _tree(self, branch: str) -> httpx.Response:
+        if branch not in self.refs:
+            return _not_found()
+        entries = [
+            {"path": path, "type": "blob", "sha": _blob_sha(content), "size": len(content)}
+            for path, content in self.files.items()
+        ]
+        directories = {
+            "/".join(path.split("/")[:depth])
+            for path in self.files
+            for depth in range(1, path.count("/") + 1)
+        }
+        entries += [{"path": path, "type": "tree", "sha": "0" * 40} for path in directories]
+        return httpx.Response(200, json={"tree": entries, "truncated": self.truncated})
+
     def _rulesets(self, method: str, sub: str, body: dict[str, Any]) -> httpx.Response:
         if not self.rulesets_available:
             message = "Upgrade to GitHub Pro or make this repository public to enable this feature."
@@ -318,6 +375,15 @@ class FakeRepository:
     def _git(self, method: str, sub: str, body: dict[str, Any]) -> httpx.Response:
         if self.empty:
             return httpx.Response(409, json={"message": "Git Repository is empty."})
+        if method == "GET" and sub.startswith("/git/trees/"):
+            return self._tree(sub[len("/git/trees/") :])
+        if method == "GET" and sub.startswith("/git/blobs/"):
+            sha = sub[len("/git/blobs/") :]
+            for content in self.files.values():
+                if _blob_sha(content) == sha:
+                    encoded = base64.encodebytes(content.encode("utf-8")).decode("ascii")
+                    return httpx.Response(200, json={"content": encoded, "encoding": "base64"})
+            return _not_found()
         prefix = "/git/ref/heads/"
         if method == "GET" and sub.startswith(prefix):
             sha = self.refs.get(sub[len(prefix) :])
@@ -333,6 +399,10 @@ class FakeRepository:
             self.refs[branch] = body["sha"]
             return httpx.Response(201, json=body)
         return _not_found()
+
+
+def _blob_sha(content: str) -> str:
+    return hashlib.sha1(content.encode("utf-8"), usedforsecurity=False).hexdigest()
 
 
 def _json_endpoint(method: str, state: dict[str, Any], body: dict[str, Any]) -> httpx.Response:
@@ -352,3 +422,45 @@ def _not_found() -> httpx.Response:
 def fake_repository() -> FakeRepository:
     """Return a fake public repository ``octo/demo`` that contains only ``main``."""
     return FakeRepository("octo/demo")
+
+
+class Fake:
+    """A repository with its labels, served by the two fakes."""
+
+    def __init__(self) -> None:
+        self.repository = FakeRepository(REPO)
+        self.repository.settings["is_template"] = True
+        self.labels = FakeGitHub(REPO)
+
+    @property
+    def transport(self) -> httpx.MockTransport:
+        def handle(request: httpx.Request) -> httpx.Response:
+            is_label = request.url.path.startswith(f"/repos/{REPO}/labels")
+            return self.labels(request) if is_label else self.repository(request)
+
+        return httpx.MockTransport(handle)
+
+    def run(self, command: str, *options: str) -> int:
+        return main([command, "--repo", REPO, *options], transport=self.transport)
+
+    def writes(self) -> list[tuple[str, str]]:
+        requests = self.repository.requests + self.labels.requests
+        return [request for request in requests if request[0] != "GET"]
+
+
+@pytest.fixture
+def fake(
+    template_config_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> Fake:
+    """Return a repository that matches the template's configuration, read by default."""
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    monkeypatch.chdir(template_config_dir.parent)
+    fake = Fake()
+    for command in ("sync-labels", "configure-repo", "apply-rulesets"):
+        assert fake.run(command, "--apply") == EXIT_OK
+    fake.repository.requests.clear()
+    fake.labels.requests.clear()
+    capsys.readouterr()
+    return fake

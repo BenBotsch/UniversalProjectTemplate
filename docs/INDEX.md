@@ -37,6 +37,7 @@ what the task needs:
 - [Security Policy for Development and CI](governance/security-policy.md): security baseline, workflow review checklist, secret scanning and fork pull requests.
 - [Quality Model](governance/quality-model.md): quality characteristics, measurable gates, the quality-gate check and flaky tests.
 - [Documentation Policy](governance/documentation-policy.md): where information lives, when to update documents and when to write an ADR.
+- [Health Score](governance/health-score.md): the indicators, weights and security violations of `project-bootstrap audit`.
 
 ## Architecture
 

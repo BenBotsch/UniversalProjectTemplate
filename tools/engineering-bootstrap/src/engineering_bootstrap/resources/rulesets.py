@@ -44,6 +44,8 @@ RULESET_NAMES = {
 # GitHub answers 403 with this text when the plan or visibility has no rulesets.
 UNAVAILABLE_MARKERS = ("Upgrade to GitHub Pro", "make this repository public")
 PROTECTION_DOC = "docs/governance/branch-protection.md"
+# Ends the reason of a repository without rulesets if the run accepts that.
+ACCEPTED_SUFFIX = "; accepted"
 
 
 class RulesetsClient(Protocol):
@@ -308,12 +310,18 @@ class RulesetResource:
             change = Change(self.name, spec.name, Action.NOOP, "matches")
         else:
             differs = sorted(key for key, value in wanted.items() if now.get(key) != value)
+            expected, found = _differences(wanted, now, differs)
             change = Change(
                 self.name,
                 spec.name,
                 Action.UPDATE,
                 f"differs in {', '.join(differs)}",
-                {"ruleset": body, "id": current["id"]},
+                {
+                    "ruleset": body,
+                    "id": current["id"],
+                    "expected": expected,
+                    "actual": found,
+                },
             )
         return [change, *check_changes]
 
@@ -350,7 +358,7 @@ class RulesetResource:
             f" {PROTECTION_DOC}"
         )
         if self.allow_unprotected:
-            return Change(self.name, spec.name, Action.SKIPPED, f"{reason}; accepted")
+            return Change(self.name, spec.name, Action.SKIPPED, f"{reason}{ACCEPTED_SUFFIX}")
         return Change(self.name, spec.name, Action.FAILED, reason)
 
     def _check_ran(self, branch: str, check: str) -> tuple[bool, int | None]:
@@ -421,6 +429,19 @@ def _normalize(ruleset: Mapping[str, Any], desired: Mapping[str, Any]) -> dict[s
         "exclude": sorted(ref_name.get("exclude") or []),
         "rules": rules,
     }
+
+
+def _differences(
+    wanted: Mapping[str, Any], now: Mapping[str, Any], differs: Sequence[str]
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return the desired and current values of ``differs``, with only the rules that differ."""
+    expected = {key: wanted[key] for key in differs}
+    found = {key: now.get(key) for key in differs}
+    if "rules" in expected:
+        both = (wanted["rules"], now["rules"])
+        types = sorted(t for t in {*both[0], *both[1]} if both[0].get(t) != both[1].get(t))
+        expected["rules"], found["rules"] = ({t: rules.get(t) for t in types} for rules in both)
+    return expected, found
 
 
 def _sorted(value: Any) -> Any:

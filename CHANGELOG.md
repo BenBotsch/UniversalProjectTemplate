@@ -9,6 +9,47 @@ use the scheme `vX.Y.Z`.
 ## [Unreleased]
 
 <!-- template-only:start -->
+## [0.2.0] - 2026-12-21
+
+Adds the repository audit with a health score.
+
+### Added
+
+- `project-bootstrap audit --repo` reports, without writing, how a repository differs from its
+  configuration and which command fixes each difference.
+- `audit` computes a health score with separately listed security violations and compares the
+  template version with the latest release. The weights are in the new `health` section of
+  `bootstrap.yml`.
+- End-to-end tests of the bootstrap flow against a mock GitHub API.
+
+### Changed
+
+- `project-bootstrap validate` also runs the repository validation of the checkout given by
+  `--path`. The unimplemented `--repo` option is removed; `audit` checks the live repository.
+- `bootstrap.yml` uses `schema_version` 1.4. Older versions are still valid; `audit` then reports
+  the indicators without a score. See the migration note in `.project/README.md`.
+- The JSON report of `project-bootstrap` uses `report_version` 1.1, which adds the optional
+  `health` object.
+
+### Fixed
+
+- `project-bootstrap init` reports a rejected GitHub request, such as a missing permission, and
+  exits with code `1` instead of ending with a traceback.
+- A second `project-bootstrap init` no longer replaces the license or the copyright holder of
+  an initialized project with the configured defaults; `--license` changes them.
+
+### Known Limitations
+
+- `project-bootstrap audit` does not detect that an initialization never reached the default
+  branch.
+- The end-to-end tests do not run against a live GitHub repository yet.
+- `python` is the only technology profile.
+- Rulesets may be unavailable for private repositories on GitHub Free.
+- CodeQL is not configured.
+- Python tool dependencies are pinned without hashes.
+<!-- template-only:end -->
+
+<!-- template-only:start -->
 ## [0.1.0] - 2026-12-21
 
 First release of the template.

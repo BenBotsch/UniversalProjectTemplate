@@ -2,5 +2,5 @@
 # Install with: python -I -m pip install -r requirements-dev.txt
 # jsonschema, pytest and pyyaml are pinned once, in the requirements of the CI scripts.
 -r ../../scripts/ci/requirements.txt
-httpx==0.28.1
-ruff==0.17.4
+httpx==0.29.0
+ruff==0.17.7

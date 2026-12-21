@@ -175,6 +175,7 @@ class GitHubClient:
         backoff: First wait in seconds after a network or server error; doubles per retry.
         sleep: Waits; injectable for tests.
         clock: Returns the current Unix time; injectable for tests.
+        read_only: Refuse every request other than GET before it is sent.
     """
 
     def __init__(
@@ -189,6 +190,7 @@ class GitHubClient:
         backoff: float = 1.0,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.time,
+        read_only: bool = False,
     ) -> None:
         if not token:
             raise AuthenticationError("empty GitHub token")
@@ -198,6 +200,7 @@ class GitHubClient:
         self._backoff = backoff
         self._sleep = sleep
         self._clock = clock
+        self._read_only = read_only
         self._http = httpx.Client(
             base_url=self._base,
             transport=transport,
@@ -245,6 +248,8 @@ class GitHubClient:
             GitHubError: Or one of its subclasses, if the request failed.
         """
         method = method.upper()
+        if self._read_only and method != "GET":
+            raise GitHubError(f"{method} {url}: refused, the client is read-only")
         self._check_origin(url)
         retryable = method in IDEMPOTENT_METHODS
         attempt = 0

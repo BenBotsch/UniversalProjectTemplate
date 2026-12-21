@@ -11,9 +11,8 @@ projects do not contain it.
 
 The core is in place: configuration loading and validation, the plan and apply engine, the
 GitHub API client and the reports. Implemented commands are `init`, `apply-profile`,
-`validate` without `--repo`, which checks the local configuration, `sync-labels`, `configure-repo`
-and `apply-rulesets`. `audit` and `validate --repo` exit with code `2` and the message "not
-implemented yet".
+`validate`, `sync-labels`, `configure-repo`, `apply-rulesets` and `audit --repo`. `audit --owner`
+exits with code `2` and the message "not implemented yet".
 
 ## Installation
 
@@ -35,6 +34,10 @@ ruff check .
 ruff format --check .
 ```
 
+`tests/e2e/` runs `init`, `validate`, the three setup commands and `audit` on a copy of the
+template against a mocked GitHub. A template change that breaks a derived project fails there.
+Run only this flow with `python -I -m pytest tests/e2e`; it needs no token and no network.
+
 `requirements-dev.txt` includes `scripts/ci/requirements.txt`, so `jsonschema`, `pytest` and `pyyaml`
 are pinned in one place.
 
@@ -43,11 +46,11 @@ are pinned in one place.
 ```text
 project-bootstrap init --repo OWNER/NAME [--path DIR] [--profile ID] [--dry-run | --apply --issue N]
 project-bootstrap apply-profile --profile ID [--path DIR] [--source DIR] [--dry-run | --apply] [--force]
-project-bootstrap validate [--repo OWNER/NAME]
+project-bootstrap validate [--path DIR]
 project-bootstrap sync-labels --repo OWNER/NAME [--dry-run | --apply [--prune [--yes]]]
 project-bootstrap configure-repo --repo OWNER/NAME [--dry-run | --apply]
 project-bootstrap apply-rulesets --repo OWNER/NAME [--dry-run | --apply] [--allow-unprotected]
-project-bootstrap audit --owner OWNER
+project-bootstrap audit --repo OWNER/NAME
 ```
 
 Options of every command:
@@ -60,6 +63,32 @@ Options of every command:
 | `--format text\|json` | Output format of the report on standard output; default `text` |
 | `--report-file PATH` | Also write the report as JSON to this file |
 | `-v`, `--verbose` | Log debug messages to standard error |
+
+`validate` checks a local checkout without network access and without a token: each file in
+`.project/` against its schema, then the repository rules with the checkout's own
+`scripts/ci/validate_repository.py`. Because it runs that script, use it only on a checkout you
+trust. It writes nothing. The text report lists the first five repository errors;
+`--format json` lists all of them.
+
+| Option | Meaning |
+|---|---|
+| `--path DIR` | Root of the checkout; default the current directory. Without `--config`, its `.project/bootstrap.yml` is read |
+
+`audit` compares a repository with its configuration and writes nothing: it sends only `GET`
+requests and refuses `--apply`. Labels, branches, repository settings and rulesets are checked. The
+configuration is read from `--config`, so run it in a checkout of the project or pass that option.
+Each drift item names the resource, the expected and the actual value and the command that fixes
+it; in the JSON report these are `changes[].details.drift`, `expected`, `actual` and `fix`.
+`create` and `update` mark what that command would write. Settings that no command writes are
+`skipped` but still drift. Other `skipped` items are not: features the plan does not offer
+(including `UNPROTECTED` repositories), unmanaged labels and rulesets, and status checks that never
+ran. The exit code is `1` if there is drift, a security violation or something cannot be checked.
+Reading settings and rulesets needs a token with administration access to the repository.
+
+`audit` also judges the health of the repository: indicators that pass, fail or are unknown, a
+score from 0 to 100, security violations that cap it, and a comparison of the template version
+with the latest release. Indicators, weights and configuration:
+[Health Score](../../docs/governance/health-score.md).
 
 Options of `sync-labels`:
 
@@ -85,10 +114,10 @@ Options of `init`:
 
 Without `--config`, `init` reads `.project/bootstrap.yml` of the clone given by `--path`.
 
-Exit codes: `0` success, `1` a change failed, the configuration is invalid, no token is
-available, `apply-rulesets` found an unprotected repository or `init` refused the target, `2`
-invalid usage, an invalid `init` value, an unconfirmed `--prune` or a command that is not
-implemented yet.
+Exit codes: `0` success, `1` a change failed, `audit` found drift or a security violation, the
+configuration is invalid, no token is available, `apply-rulesets` found an unprotected repository
+or `init` refused the target, `2` invalid usage, an invalid `init` value, an unconfirmed `--prune`
+or a command that is not implemented yet.
 
 Options of `apply-profile`:
 
@@ -137,7 +166,8 @@ Markers and tokens are described in [Project Configuration](../../.project/READM
 
 `init` refuses, with exit code `1` and before it changes anything, a repository that is a template
 on GitHub, the template's own checkout (`is_template: true` and `template.source` equal to
-`--repo`) and a clone whose `origin` does not point to `--repo`.
+`--repo`) and a clone whose `origin` does not point to `--repo`. If GitHub rejects one of the reads,
+for example for a missing permission, `init` reports the request and also changes nothing.
 
 With `--apply --issue N` it requires a clean working tree, creates `chore/N-project-init` from the
 development branch of `project.yml` (local, else `origin/`), writes the changes, stages them and
@@ -145,6 +175,9 @@ runs the clone's `scripts/ci/validate_repository.py`. Only if validation reports
 commit `chore: initialize project from template`. It never pushes; the report and standard error
 list the `git push` and `gh pr create` commands for the pull request into the development branch.
 If writing or validation fails, nothing is committed and the branch is left for inspection.
+
+On an initialized project (`is_template: false` and no template-only path left), `init` changes
+`LICENSE` and the license section only when `--license` is given.
 
 Install the tool from the template checkout without `--editable` before the first `--apply`,
 because initialization deletes `tools/`. A second run on the initialized clone plans no change.
@@ -266,12 +299,12 @@ credential-like values with `***`, also at debug level.
 ## Report Format
 
 `--format json` and `--report-file` write a report that follows
-[report-1.0.schema.json](src/engineering_bootstrap/schemas/report-1.0.schema.json):
+[report-1.1.schema.json](src/engineering_bootstrap/schemas/report-1.1.schema.json):
 
 ```json
 {
-  "report_version": "1.0",
-  "tool": {"name": "engineering-bootstrap", "version": "0.1.0"},
+  "report_version": "1.1",
+  "tool": {"name": "engineering-bootstrap", "version": "0.2.0"},
   "command": "sync-labels",
   "mode": "apply",
   "target": "OWNER/NAME",
@@ -302,15 +335,18 @@ credential-like values with `***`, also at debug level.
 | `changes[].reason` | Why the change is planned, skipped or failed |
 | `changes[].details` | Values the change writes; never secrets |
 | `changes[].applied` | `true` once the change was written |
+| `health` | Only for `audit`: `score` (or `null` with a `note`), `capped`, `critical_violations`, `indicators` and `template` |
 
 ## Architecture
 
 | Module | Responsibility |
 |---|---|
 | `cli.py` | Argument parsing, logging setup, report output and exit codes |
+| `audit.py` | Plans all resources as a dry run and describes the drift |
 | `config.py` | Reads `.project/*.yml` and validates each file against `.project/schemas/` |
 | `engine.py` | `Resource` protocol, dependency order, dry run and apply |
 | `git.py` | Local Git commands of `init`: tracked files, status, branch, stage and commit |
+| `health.py` | Health indicators, score and template version of `audit` |
 | `github.py` | Token resolution, HTTP client with pagination, rate limits, retries, typed errors and log redaction |
 | `report.py` | Text and JSON reports |
 | `resources/labels.py` | Label resource: compare, create, update, rename and delete labels |

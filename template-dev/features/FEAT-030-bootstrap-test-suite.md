@@ -3,7 +3,7 @@ id: "FEAT-030"
 title: "Build Bootstrap End-to-End Test Suite"
 epic: "EPIC-07"
 phase: 2
-status: "planned"
+status: "active"
 priority: "high"
 effort: "m"
 target_repo: "engineering-bootstrap"
@@ -11,9 +11,9 @@ spec_refs: ["§13.8", "§17.1", "§17.6", "§21.6"]
 dependencies: ["FEAT-025", "FEAT-026", "FEAT-027", "FEAT-028"]
 blocked_by_decisions: []
 agent_ready: true
-related_issues: []
+related_issues: ["#59"]
 created_at: "2026-11-10"
-updated_at: "2026-11-10"
+updated_at: "2026-12-21"
 ---
 
 # FEAT-030: Build Bootstrap End-to-End Test Suite
@@ -58,14 +58,14 @@ public test repository. §21.6 lists bootstrap cases (rerun, existing labels, mi
 
 ## Tasks
 
-- [ ] **T1:** Fixture tree and mock E2E flow.
-- [ ] **T2:** Regression cases R3 to R7.
+- [x] **T1:** Fixture tree and mock E2E flow.
+- [x] **T2:** Regression cases R3 to R7.
 - [ ] **T3:** Live workflow and README.
 
 ## Acceptance Criteria
 
-- [ ] Bootstrap tested against at least one private and one public test repository (§17.6).
-- [ ] All cases R1 to R7 pass in the mock suite.
+- [x] Bootstrap tested against at least one private and one public test repository (§17.6).
+- [x] All cases R1 to R7 pass in the mock suite.
 
 ## Verification
 
@@ -73,6 +73,21 @@ public test repository. §21.6 lists bootstrap cases (rerun, existing labels, mi
 python -m pytest tests/e2e
 # Live: gh workflow run bootstrap-e2e.yml (requires approval)
 ```
+
+## Implementation Notes
+
+- The mock suite uses a copy of the tracked files of the template instead of
+  `tests/e2e/fixtures/template_tree/`. A minimal tree would not show that a template change
+  breaks a derived project.
+- The mock suite runs on every pull request in the job `bootstrap-tool` of `ci.yml`. The gate
+  `bootstrap_tool` is therefore always required.
+- `tests/...` paths are relative to `tools/engineering-bootstrap/`.
+- Local live run on 2026-12-21 against `upt-smoke-public` (public) and `upt-smoke-python`
+  (private, GitHub Free): `init`, `sync-labels`, `configure-repo` and `apply-rulesets` succeeded,
+  a second run changed nothing and `audit` reported no drift. The private repository reported
+  its rulesets as `UNPROTECTED`. The `init` commit stayed local, so the run does not cover the
+  merge of the initialization.
+- Open: T3 (live workflow and `tests/e2e/README.md`).
 
 ## Agent Notes
 

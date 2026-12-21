@@ -22,63 +22,117 @@ def test_help_lists_the_commands(capsys: pytest.CaptureFixture[str]) -> None:
         assert command in out
 
 
-def test_validate_valid_config_as_json(
-    project_dir: Path, capsys: pytest.CaptureFixture[str]
+def write_validator(root: Path, findings: list[dict[str, str]]) -> None:
+    """Give the checkout a repository validator that reports ``findings``."""
+    script = root / "scripts" / "ci" / "validate_repository.py"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    document = json.dumps({"findings": findings})
+    script.write_text(f"print({document!r})\n", encoding="utf-8")
+
+
+@pytest.fixture
+def checkout(project_dir: Path) -> Path:
+    """Return a checkout with a valid configuration and a validator without findings."""
+    write_validator(project_dir.parent, [])
+    return project_dir.parent
+
+
+def test_validate_checks_configuration_and_repository(
+    checkout: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code = main(["validate", "--config", str(project_dir / "bootstrap.yml"), "--format", "json"])
+    code = main(["validate", "--path", str(checkout), "--format", "json"])
 
     report = json.loads(capsys.readouterr().out)
     assert code == EXIT_OK
     assert report["mode"] == "dry-run"
-    assert report["summary"]["noop"] == 5
-    assert {change["key"] for change in report["changes"]} >= {"labels.yml", "bootstrap.yml"}
+    assert report["target"] == checkout.resolve().as_posix()
+    assert report["summary"]["noop"] == 6
+    assert [change["resource"] for change in report["changes"]] == ["config"] * 5 + ["validation"]
 
 
-def test_validate_invalid_config_fails(
-    project_dir: Path, capsys: pytest.CaptureFixture[str]
+def test_validate_reads_the_current_directory_by_default(
+    checkout: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    (project_dir / "labels.yml").write_text("name: x\n", encoding="utf-8")
+    monkeypatch.chdir(checkout)
 
-    code = main(["validate", "--config", str(project_dir)])
+    assert main(["validate"]) == EXIT_OK
+
+
+def test_validate_invalid_config_fails(checkout: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (checkout / ".project" / "labels.yml").write_text("name: x\n", encoding="utf-8")
+
+    code = main(["validate", "--path", str(checkout)])
 
     out = capsys.readouterr().out
     assert code == EXIT_FAILED
     assert "failed   config/labels.yml: schema_version: missing or not a string" in out
+    assert "noop     validation/" in out
 
 
-def test_report_file_is_written_as_json(project_dir: Path, tmp_path: Path) -> None:
+def test_validate_reports_repository_errors(
+    checkout: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_validator(checkout, [{"rule": "REPO-LINK", "file": "README.md", "message": "broken"}])
+
+    code = main(["validate", "--path", str(checkout)])
+
+    assert code == EXIT_FAILED
+    assert "1 error(s): REPO-LINK README.md: broken" in capsys.readouterr().out
+
+
+def test_validate_fails_without_a_validator(
+    project_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = main(["validate", "--path", str(project_dir.parent)])
+
+    assert code == EXIT_FAILED
+    assert "validator is missing" in capsys.readouterr().out
+
+
+def test_validate_accepts_a_configuration_file(
+    checkout: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = checkout / ".project" / "bootstrap.yml"
+
+    code = main(["validate", "--path", str(checkout), "--config", str(config)])
+
+    assert code == EXIT_OK
+    assert "config/bootstrap.yml: valid" in capsys.readouterr().out
+
+
+def test_report_file_is_written_as_json(checkout: Path, tmp_path: Path) -> None:
     report_file = tmp_path / "report.json"
 
-    code = main(["validate", "--config", str(project_dir), "--report-file", str(report_file)])
+    code = main(["validate", "--path", str(checkout), "--report-file", str(report_file)])
 
     assert code == EXIT_OK
     assert json.loads(report_file.read_text(encoding="utf-8"))["command"] == "validate"
 
 
-def test_apply_and_dry_run_are_mutually_exclusive(project_dir: Path) -> None:
+def test_apply_and_dry_run_are_mutually_exclusive(checkout: Path) -> None:
     with pytest.raises(SystemExit) as exit_info:
-        main(["validate", "--config", str(project_dir), "--dry-run", "--apply"])
+        main(["validate", "--path", str(checkout), "--dry-run", "--apply"])
 
     assert exit_info.value.code == EXIT_USAGE
 
 
-def test_apply_mode_is_reported(project_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    main(["validate", "--config", str(project_dir), "--apply", "--format", "json"])
+def test_apply_mode_is_reported(checkout: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    main(["validate", "--path", str(checkout), "--apply", "--format", "json"])
 
     assert json.loads(capsys.readouterr().out)["mode"] == "apply"
 
 
-@pytest.mark.parametrize(
-    "argv",
-    [
-        ["validate", "--repo", "octo/new"],
-        ["audit", "--owner", "octo"],
-    ],
-)
+def test_validate_has_no_repo_option() -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        main(["validate", "--repo", "octo/new"])
+
+    assert exit_info.value.code == EXIT_USAGE
+
+
 def test_unimplemented_commands_exit_with_usage_error(
-    argv: list[str], capsys: pytest.CaptureFixture[str]
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    code = main(argv)
+    code = main(["audit", "--owner", "octo"])
 
     assert code == EXIT_USAGE
     assert "not implemented yet" in capsys.readouterr().err
@@ -290,6 +344,7 @@ def test_configure_repo_needs_bootstrap_schema_1_1(
     del data["repository_settings"]
     del data["protection"]
     del data["init"]
+    del data["health"]
     bootstrap_file.write_text(yaml.safe_dump(data), encoding="utf-8")
 
     code = configure(repo_project, fake_repository)
@@ -365,6 +420,7 @@ def test_apply_rulesets_needs_bootstrap_schema_1_2(
     data["schema_version"] = "1.1"
     del data["protection"]
     del data["init"]
+    del data["health"]
     bootstrap_file.write_text(yaml.safe_dump(data), encoding="utf-8")
 
     code = protect(repo_project, fake_repository)

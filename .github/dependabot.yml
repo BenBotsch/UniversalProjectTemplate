@@ -52,5 +52,10 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    # requirements-dev.txt includes scripts/ci/requirements.txt; the entry above updates these pins.
+    ignore:
+      - dependency-name: "jsonschema"
+      - dependency-name: "pytest"
+      - dependency-name: "pyyaml"
   # template-only:end
   # bootstrap:profile-updates

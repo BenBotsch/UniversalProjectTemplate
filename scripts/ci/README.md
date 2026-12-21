@@ -27,7 +27,7 @@ other projects.
 | `ci.yml` | `repository-validation` | `python -I -m pytest tests/ci` |
 | | | `python -I scripts/ci/validate_project.py` |
 | | | `python -I scripts/ci/validate_repository.py` |
-| `ci.yml` | `bootstrap-tool` | `python -I -m pytest`, `ruff check .` and `ruff format --check .` in `tools/engineering-bootstrap/`; template repository only |
+| `ci.yml` | `bootstrap-tool` | `python -I -m pytest`, `ruff check .` and `ruff format --check .` in `tools/engineering-bootstrap/`; template repository only, on every pull request because its end-to-end tests run against the template |
 | `quality.yml` | `workflow-lint` | `actionlint` |
 | | | `zizmor .github/workflows/` |
 | `quality.yml` | `yaml-lint` | `yamllint --strict .` |

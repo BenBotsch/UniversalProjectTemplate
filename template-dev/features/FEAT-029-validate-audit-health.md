@@ -3,7 +3,7 @@ id: "FEAT-029"
 title: "Implement Validate, Audit, Drift Detection and Health Score"
 epic: "EPIC-07"
 phase: 2
-status: "planned"
+status: "implemented"
 priority: "medium"
 effort: "m"
 target_repo: "engineering-bootstrap"
@@ -11,9 +11,9 @@ spec_refs: ["§13.2", "§13.7", "§13.8", "§15.4", "§16.5"]
 dependencies: ["FEAT-015", "FEAT-025", "FEAT-026", "FEAT-027"]
 blocked_by_decisions: []
 agent_ready: true
-related_issues: []
+related_issues: ["#53"]
 created_at: "2026-11-10"
-updated_at: "2026-11-10"
+updated_at: "2026-12-21"
 ---
 
 # FEAT-029: Implement Validate, Audit, Drift Detection and Health Score
@@ -57,19 +57,19 @@ and repository.
 
 ## Tasks
 
-- [ ] **T1:** `validate` command.
-- [ ] **T2:** `audit` command with drift report.
-- [ ] **T3:** Health score and doc.
+- [x] **T1:** `validate` command.
+- [x] **T2:** `audit` command with drift report.
+- [x] **T3:** Health score and doc.
 
 ## Acceptance Criteria
 
-- [ ] Bootstrap produces a final validation report (§17.1).
-- [ ] A manually removed label shows as drift with the fix `sync-labels --apply`.
+- [x] Bootstrap produces a final validation report (§17.1).
+- [x] A manually removed label shows as drift with the fix `sync-labels --apply`.
 
 ## Verification
 
 ```text
-python -m pytest tools/engineering-bootstrap/tests/commands
+python -I -m pytest  # in tools/engineering-bootstrap
 project-bootstrap audit --repo <test-owner>/upt-smoke --format json
 ```
 
@@ -78,3 +78,5 @@ project-bootstrap audit --repo <test-owner>/upt-smoke --format json
 - **Allowed paths:** command modules, `health.py`, tests, `docs/governance/health-score.md`, `docs/INDEX.md` line, this feature file, backlog status.
 - **Requires approval:** none (read-only).
 - **Pitfalls:** Do not count `skipped` capability resources as drift.
+- **Layout:** the tool has no `commands/` package; commands are handled in `cli.py` and larger
+  logic gets its own module in the package root.
