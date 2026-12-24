@@ -11,6 +11,10 @@
 A language-agnostic starting point for projects that people and coding agents develop together.
 It brings the rules, the checks and the tool that sets up a new GitHub repository.
 
+To keep the rules of several coding agents in sync, see
+[AgenticEngineeringTemplate](https://github.com/BenBotsch/AgenticEngineeringTemplate).
+More of my projects are on [my portfolio](https://portfolio.bennybotsch.workers.dev/en/).
+
 ## What You Get
 
 - **One rule set for people and agents.** `AGENTS.md` defines branches, commits, tests and the
