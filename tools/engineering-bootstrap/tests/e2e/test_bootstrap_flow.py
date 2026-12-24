@@ -103,15 +103,24 @@ class Result:
 class Project:
     """A local clone of the new repository and the GitHub it belongs to."""
 
-    def __init__(self, root: Path, github: MockGitHub, capsys: pytest.CaptureFixture[str]) -> None:
+    def __init__(
+        self,
+        root: Path,
+        github: MockGitHub | None,
+        capsys: pytest.CaptureFixture[str],
+        repo: str = REPO,
+    ) -> None:
+        """``github`` is ``None`` for the live suite, which talks to the real API."""
         self.root = root
         self.github = github
+        self.repo = repo
         self._capsys = capsys
 
     def run(self, command: str, *options: str) -> Result:
-        target = {"init": ["--repo", REPO, "--path", str(self.root)], "validate": []}
-        argv = [command, *target.get(command, ["--repo", REPO]), "--format", "json", *options]
-        code = main(argv, transport=self.github.transport)
+        target = {"init": ["--repo", self.repo, "--path", str(self.root)], "validate": []}
+        argv = [command, *target.get(command, ["--repo", self.repo]), "--format", "json", *options]
+        transport = self.github.transport if self.github else None
+        code = main(argv, transport=transport)
         captured = self._capsys.readouterr()
         return Result(code, captured.out, captured.err)
 
@@ -158,6 +167,13 @@ def project(
     """Return a fresh clone of a repository created from the template."""
     monkeypatch.setenv("GITHUB_TOKEN", "test-token")
     monkeypatch.delenv("GH_TOKEN", raising=False)
+    root = clone_template(tmp_path, REPO)
+    monkeypatch.chdir(root)
+    return Project(root, MockGitHub(), capsys)
+
+
+def clone_template(tmp_path: Path, repo: str) -> Path:
+    """Create a local repository with the template's files whose origin is ``repo``."""
     root = tmp_path / "clone"
     root.mkdir()
     copy_template(root)
@@ -170,12 +186,11 @@ def project(
         ("core.hooksPath", str(tmp_path / "no-hooks")),
     ):
         git(root, "config", "--local", key, value)
-    git(root, "remote", "add", "origin", f"https://github.com/{REPO}.git")
+    git(root, "remote", "add", "origin", f"https://github.com/{repo}.git")
     git(root, "add", "--all")
     git(root, "commit", "--quiet", "--message", "chore: create from template")
     git(root, "branch", "develop")
-    monkeypatch.chdir(root)
-    return Project(root, MockGitHub(), capsys)
+    return root
 
 
 def assert_clean(audit: Result) -> None:

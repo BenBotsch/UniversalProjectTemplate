@@ -37,6 +37,8 @@ ruff format --check .
 `tests/e2e/` runs `init`, `validate`, the three setup commands and `audit` on a copy of the
 template against a mocked GitHub. A template change that breaks a derived project fails there.
 Run only this flow with `python -I -m pytest tests/e2e`; it needs no token and no network.
+The live suite against two test repositories is described in
+[tests/e2e/README.md](tests/e2e/README.md).
 
 `requirements-dev.txt` includes `scripts/ci/requirements.txt`, so `jsonschema`, `pytest` and `pyyaml`
 are pinned in one place.

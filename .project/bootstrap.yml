@@ -25,6 +25,7 @@ bootstrap:
     - "template-dev/"
     - "tools/engineering-bootstrap/"
     - "profiles/"
+    - ".github/workflows/bootstrap-e2e.yml"
 
   optional_profiles:
     - python
