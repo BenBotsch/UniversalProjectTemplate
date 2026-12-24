@@ -33,6 +33,7 @@ other projects.
 | `quality.yml` | `yaml-lint` | `yamllint --strict .` |
 | `quality.yml` | `markdown-lint` | `npx markdownlint-cli2@0.24.0 "**/*.md"` |
 | `quality.yml` | `link-check` | `lychee --offline --include-fragments --no-progress './**/*.md'` |
+| `quality.yml` | `changelog-check` | `python -I scripts/ci/check_changelog.py` |
 | `security.yml` | `secret-scan` | `gitleaks git --config .gitleaks.toml --redact .` |
 | `security.yml` | `actions-pinning` | `python -I scripts/ci/check_action_pinning.py` |
 | `pr-validation.yml` | `pr-validation` | See [Pull Request Checks](#pull-request-checks) |
@@ -48,6 +49,7 @@ Additional checks for single files:
 | Issue forms | `python -I scripts/ci/check_issue_forms.py` |
 | Findings as JSON | `python -I scripts/ci/validate_repository.py --format json` |
 
+`check_labels.py` also checks that `.github/release.yml` names only configured labels.
 `validate_repository.py` also runs the label and issue-form checks. `actionlint` runs
 `shellcheck` on `run:` scripts when `shellcheck` is installed; the GitHub-hosted runner has it.
 Locally, `zizmor` runs only its offline audits unless `GH_TOKEN` is set.

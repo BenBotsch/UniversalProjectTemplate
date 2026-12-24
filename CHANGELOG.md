@@ -11,6 +11,8 @@ use the scheme `vX.Y.Z`.
 <!-- template-only:start -->
 ### Added
 
+- Release notes are grouped by labels (`.github/release.yml`), and the job `changelog-check`
+  checks the headings of this file.
 - Live end-to-end suite of the bootstrap flow against a public and a private test repository,
   started by hand with the workflow `bootstrap-e2e.yml`.
 - `protection.direct_push_to_development` in `bootstrap.yml` lets work reach the development branch

@@ -1,0 +1,33 @@
+# Categories of the release notes that GitHub generates from pull request labels. The notes do not
+# determine the version number; see docs/governance/branching-and-releases.md. A pull request is
+# listed in the first matching category, so the impact categories come before the type ones.
+# Every label must exist in .project/labels.yml; tests/ci/test_check_labels.py checks that.
+changelog:
+  exclude:
+    labels:
+      - "skip-changelog"
+  categories:
+    - title: "Breaking Changes"
+      labels:
+        - "impact:breaking"
+    - title: "Security"
+      labels:
+        - "impact:security"
+    - title: "Performance"
+      labels:
+        - "impact:performance"
+    - title: "Features"
+      labels:
+        - "type:feature"
+    - title: "Bug Fixes"
+      labels:
+        - "type:bug"
+    - title: "Improvements"
+      labels:
+        - "type:improvement"
+    - title: "Documentation"
+      labels:
+        - "type:documentation"
+    - title: "Other Changes"
+      labels:
+        - "*"
