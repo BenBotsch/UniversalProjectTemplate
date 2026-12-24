@@ -157,6 +157,7 @@ def test_bootstrap_schema_1_1_is_still_accepted(project_copy: Path) -> None:
 def test_bootstrap_schema_1_2_is_still_accepted(project_copy: Path) -> None:
     def downgrade(data: dict) -> None:
         data["schema_version"] = "1.2"
+        del data["protection"]["direct_push_to_development"]
         del data["init"]
         del data["health"]
 
@@ -167,10 +168,41 @@ def test_bootstrap_schema_1_2_is_still_accepted(project_copy: Path) -> None:
 def test_bootstrap_schema_1_3_is_still_accepted(project_copy: Path) -> None:
     def downgrade(data: dict) -> None:
         data["schema_version"] = "1.3"
+        del data["protection"]["direct_push_to_development"]
         del data["health"]
 
     edit(project_copy, "bootstrap", downgrade)
     assert messages(project_copy) == []
+
+
+def test_bootstrap_schema_1_4_is_still_accepted(project_copy: Path) -> None:
+    def downgrade(data: dict) -> None:
+        data["schema_version"] = "1.4"
+        del data["protection"]["direct_push_to_development"]
+
+    edit(project_copy, "bootstrap", downgrade)
+    assert messages(project_copy) == []
+
+
+def test_direct_push_needs_bootstrap_schema_1_5(project_copy: Path) -> None:
+    edit(project_copy, "bootstrap", lambda d: d.update(schema_version="1.4"))
+    assert_single_problem(
+        project_copy, "bootstrap.yml", "protection", "direct_push_to_development"
+    )
+
+
+def test_direct_push_must_be_a_boolean(project_copy: Path) -> None:
+    edit(
+        project_copy,
+        "bootstrap",
+        lambda d: d["protection"].update(direct_push_to_development="yes"),
+    )
+    assert_single_problem(
+        project_copy,
+        "bootstrap.yml",
+        "protection.direct_push_to_development",
+        "is not of type 'boolean'",
+    )
 
 
 def test_protection_is_required_by_bootstrap_schema_1_2(project_copy: Path) -> None:

@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 LABELS_FILE = ROOT / ".project" / "labels.yml"
@@ -226,3 +227,29 @@ def test_cli_invalid_yaml_exits_1(tmp_path, capsys):
     path = write(tmp_path, "labels: [unclosed\n")
     assert check_labels.main(["check_labels.py", str(path)]) == 1
     assert "invalid YAML" in capsys.readouterr().err
+
+
+# --- release notes configuration -------------------------------------------
+
+
+def test_shipped_release_notes_use_configured_labels() -> None:
+    release = yaml.safe_load((ROOT / ".github" / "release.yml").read_text(encoding="utf-8"))
+    labels = yaml.safe_load(LABELS_FILE.read_text(encoding="utf-8"))
+
+    assert check_labels.check_release_notes(release, labels) == []
+
+
+def test_unknown_release_notes_label_fails(tmp_path: Path) -> None:
+    (tmp_path / ".project").mkdir()
+    (tmp_path / ".github").mkdir()
+    path = write(
+        tmp_path / ".project",
+        "schema_version: '1.0'\nlabels:\n"
+        "  - {name: 'type:bug', color: 'ededed', description: 'Bug', group: 'type'}\n",
+    )
+    (tmp_path / ".github" / "release.yml").write_text(
+        "changelog:\n  categories:\n    - title: 'Fixes'\n      labels: ['type:bug', 'gone']\n",
+        encoding="utf-8",
+    )
+
+    assert check_labels.main(["check_labels.py", str(path)]) == 1

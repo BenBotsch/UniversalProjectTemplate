@@ -13,11 +13,16 @@ merge methods from `pull_requests.merge_strategy` in `workflow.yml` and everythi
 | Ruleset | Applies to | Rules |
 |---|---|---|
 | `bootstrap-default-branch` | `refs/heads/<default_branch>` | No deletion, no force push, changes only through a pull request, resolved conversations, allowed merge methods, required status checks |
-| `bootstrap-development-branch` | `refs/heads/<development_branch>` | Same as the default branch |
+| `bootstrap-development-branch` | `refs/heads/<development_branch>` | With `direct_push_to_development: true`: no deletion, no force push. Otherwise the same as the default branch |
 | `bootstrap-release-tags` | `refs/tags/<release_tag_pattern>`, for example `v*` | Release tags cannot be moved or deleted |
 
-Both branch rulesets allow every merge method that `merge_strategy` uses, because each branch
-receives pull requests of both kinds: `main` gets merge commits from releases and squash merges
+`protection.direct_push_to_development` is `true` in the template, as decided in
+[ADR-0008](../architecture/adr/0008-direct-work-on-develop.md). A required status check would reject a
+direct push as well, because the pushed commit has no check run yet, so the development branch then
+requires none. CI still runs after every push.
+
+The pull request rules allow every merge method that `merge_strategy` uses, because each branch
+can receive pull requests of both kinds: `main` gets merge commits from releases and squash merges
 from hotfixes, `develop` gets squash merges from work branches and merge commits from the
 synchronization of `main`.
 
@@ -35,12 +40,14 @@ GitHub. Rulesets with other names are reported and never changed.
 
 GitHub does not count an author's approval of their own pull request. On a project with one
 maintainer, a required approval would block every merge, so `solo` keeps the pull request and
-the status checks but requires no approval. Switch to `team` when a second maintainer joins. See
+the status checks but requires no approval. Switch to `team` when a second maintainer joins, and set
+`direct_push_to_development` to `false`; otherwise the approval applies to `main` only. See
 the [Review Policy](review-policy.md#solo-development).
 
 ## Required Status Checks
 
-`quality-gate` is the only required check. GitHub blocks every merge on a required check that
+`quality-gate` is the only required check, on the default branch and on a development branch without
+direct pushes. GitHub blocks every merge on a required check that
 never reports, so `apply-rulesets` requires a check only after it has reported once on the head
 of the protected branch. Until then the report contains a `skipped` change such as
 `bootstrap-default-branch:quality-gate` with the reason "never ran on 'main'; not required yet".

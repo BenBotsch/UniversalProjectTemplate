@@ -31,7 +31,7 @@ Traceable, verified, reproducible releases with changelog, SemVer, protected rel
 
 | ID | Title | Phase | Priority | Depends on | Status |
 |---|---|---|---|---|---|
-| [FEAT-039](../features/FEAT-039-release-notes-and-changelog.md) | Configure Release Notes Categories and Changelog Process | 4 | high | 008, 012 | planned |
+| [FEAT-039](../features/FEAT-039-release-notes-and-changelog.md) | Configure Release Notes Categories and Changelog Process | 4 | high | 008, 012 | active |
 | [FEAT-040](../features/FEAT-040-semver-automation.md) | Automate Semantic Version and Changelog Proposals | 4 | medium | 019, 039 | planned |
 | [FEAT-041](../features/FEAT-041-protected-release-workflow.md) | Add Protected Release Workflow with Environment Approval | 4 | high | 017, 020, 040 | planned |
 | [FEAT-042](../features/FEAT-042-sbom-attestations-checksums.md) | Generate SBOM, Checksums and Build Attestations | 4 | medium | 041 | planned |

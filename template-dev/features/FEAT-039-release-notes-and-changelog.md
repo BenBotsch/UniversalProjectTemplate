@@ -3,7 +3,7 @@ id: "FEAT-039"
 title: "Configure Release Notes Categories and Changelog Process"
 epic: "EPIC-09"
 phase: 4
-status: "planned"
+status: "active"
 priority: "high"
 effort: "s"
 target_repo: "universal-project-template"
@@ -11,9 +11,9 @@ spec_refs: ["§9.3", "§9.4", "§9.5", "§17.4"]
 dependencies: ["FEAT-008", "FEAT-012"]
 blocked_by_decisions: []
 agent_ready: true
-related_issues: []
+related_issues: ["#68"]
 created_at: "2026-11-10"
-updated_at: "2026-11-10"
+updated_at: "2026-12-24"
 ---
 
 # FEAT-039: Configure Release Notes Categories and Changelog Process
@@ -55,14 +55,14 @@ special meaning of `0.y.z`.
 
 ## Tasks
 
-- [ ] **T1:** `release.yml` and label consistency.
-- [ ] **T2:** Changelog checker and job.
-- [ ] **T3:** Documentation section.
+- [x] **T1:** `release.yml` and label consistency.
+- [x] **T2:** Changelog checker and job.
+- [x] **T3:** Documentation section.
 
 ## Acceptance Criteria
 
 - [ ] Release notes can be categorized via labels (§17.4).
-- [ ] `CHANGELOG.md` follows Keep a Changelog and is checked in CI.
+- [x] `CHANGELOG.md` follows Keep a Changelog and is checked in CI.
 
 ## Verification
 
@@ -71,6 +71,12 @@ python -I scripts/ci/check_changelog.py
 python -I scripts/ci/check_labels.py
 # GitHub: draft a release, "Generate release notes" shows the categories.
 ```
+
+## Implementation Notes
+
+- `check_labels.py` did not read `release.yml` before; it does now, and
+  `tests/ci/test_check_labels.py` runs that check in CI.
+- Open: the first acceptance criterion needs a draft release on GitHub after the file is on `main`.
 
 ## Agent Notes
 

@@ -1,0 +1,45 @@
+# Runs the bootstrap flow against one public and one private test repository. It exists only in
+# the template repository; project-bootstrap init removes it. Setup, permissions and cleanup:
+# tools/engineering-bootstrap/tests/e2e/README.md. The mock suite runs in ci.yml.
+name: "Bootstrap E2E (live)"
+
+# Manual only: the job uses a credential that changes repository settings.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two runs would change the same test repositories.
+concurrency:
+  group: "bootstrap-e2e-live"
+  cancel-in-progress: false
+
+jobs:
+  live:
+    name: "bootstrap-e2e-live"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds the token; its deployment branches and reviewers decide who can use it.
+    environment: "e2e-live"
+    env:
+      UPT_E2E_PUBLIC_REPOSITORY: "${{ github.repository_owner }}/upt-smoke-public"
+      UPT_E2E_PRIVATE_REPOSITORY: "${{ github.repository_owner }}/upt-smoke-python"
+    steps:
+      - name: "Check out repository"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: "Set up Python"
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: "Install test dependencies"
+        working-directory: "tools/engineering-bootstrap"
+        run: python -I -m pip install --disable-pip-version-check -r requirements-dev.txt
+      - name: "Run the live suite"
+        working-directory: "tools/engineering-bootstrap"
+        env:
+          # A short-lived fine-grained token of a maintainer, limited to the test repositories.
+          GITHUB_TOKEN: ${{ secrets.E2E_TOKEN }}
+        run: python -I -m pytest tests/e2e/test_live.py -v

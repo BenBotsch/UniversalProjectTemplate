@@ -385,9 +385,13 @@ def test_configuration_without_health_section_has_no_score(
 ) -> None:
     def downgrade(data: dict[str, Any]) -> None:
         data["schema_version"] = "1.3"
+        del data["protection"]["direct_push_to_development"]
         del data["health"]
 
     change(template_config_dir / "bootstrap.yml", downgrade)
+    # Without the field, the develop ruleset has to require pull requests again.
+    assert healthy.run("apply-rulesets", "--apply") == EXIT_OK
+    capsys.readouterr()
     healthy.repository.secret_alerts = [{"number": 1}]
 
     result = audit(healthy, capsys)

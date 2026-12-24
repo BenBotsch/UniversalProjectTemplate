@@ -163,6 +163,7 @@ Allowed transitions:
 | `in-progress` | `review` | A pull request or reviewable artifact exists (ISSUE-R10) |
 | `review` | `in-progress` | The review requests changes |
 | `review` | closed | The pull request is merged and the acceptance criteria are met |
+| `in-progress` | closed | The change was reviewed and is on `develop` without a pull request, and the acceptance criteria are met |
 | any open state | closed | The issue is closed as "not planned", for example as a duplicate |
 | closed | `triage` | A closed issue is reopened |
 

@@ -71,6 +71,11 @@ quality_gates:
     workflow: "quality.yml"
     job: "link-check"
     status: "implemented"
+  changelog_check:
+    required: true
+    workflow: "quality.yml"
+    job: "changelog-check"
+    status: "implemented"
   secret_scan:
     required: true
     workflow: "security.yml"

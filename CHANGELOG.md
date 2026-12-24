@@ -9,6 +9,25 @@ use the scheme `vX.Y.Z`.
 ## [Unreleased]
 
 <!-- template-only:start -->
+### Added
+
+- Release notes are grouped by labels (`.github/release.yml`), and the job `changelog-check`
+  checks the headings of this file.
+- Live end-to-end suite of the bootstrap flow against a public and a private test repository,
+  started by hand with the workflow `bootstrap-e2e.yml`.
+- `protection.direct_push_to_development` in `bootstrap.yml` lets work reach the development branch
+  without a pull request. `apply-rulesets` then protects the branch only against deletion and force
+  pushes.
+- `AGENTS.md` requires a review agent after every implementation and forbids `Co-Authored-By`
+  trailers of coding agents.
+- The documentation policy describes one README structure for all projects, and the README follows it.
+
+### Changed
+
+- Regular work is committed directly to `develop`; work branches are the exception.
+- `bootstrap.yml` uses `schema_version` 1.5. Older versions are still valid and keep pull requests
+  required on the development branch. See the migration note in `.project/README.md`.
+
 ## [0.2.0] - 2026-12-21
 
 Adds the repository audit with a health score.

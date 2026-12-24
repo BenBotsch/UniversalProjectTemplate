@@ -4,8 +4,10 @@ The desired rulesets come from three files:
 
 - ``project.yml``: the names of the default and development branch.
 - ``workflow.yml``: the allowed merge methods, from ``pull_requests.merge_strategy``.
-- ``bootstrap.yml``: ``protection`` with the review mode, the required status checks and the
-  release tag pattern; ``bootstrap.configure_rulesets`` switches the resource off.
+- ``bootstrap.yml``: ``protection`` with the review mode, the required status checks, the release
+  tag pattern and ``direct_push_to_development``, which reduces the development branch to the
+  protection against deletion and force pushes; ``bootstrap.configure_rulesets`` switches the
+  resource off.
 
 Each ruleset is one change and is identified by its name, so the tool owns the rulesets named in
 :data:`RULESET_NAMES` and replaces their content as a whole. Other rulesets are reported but never
@@ -132,23 +134,26 @@ def rulesets_from_config(files: Mapping[str, Mapping[str, Any]]) -> list[Ruleset
     merge_strategy = files["workflow"]["pull_requests"]["merge_strategy"]
     methods = sorted({m for m in merge_strategy.values() if m in MERGE_FIELDS})
     checks = tuple(protection["required_status_checks"])
-    branch_rules = (
-        {"type": "deletion"},
-        {"type": "non_fast_forward"},
-        {"type": "pull_request", "parameters": _review_parameters(protection["mode"], methods)},
-    )
+    base_rules = ({"type": "deletion"}, {"type": "non_fast_forward"})
+    review_rule = {
+        "type": "pull_request",
+        "parameters": _review_parameters(protection["mode"], methods),
+    }
+    # A required status check blocks direct pushes like the pull request rule does, because the
+    # pushed commit has no check run yet.
+    direct_push = protection.get("direct_push_to_development", False)
     specs = [
         RulesetSpec(
             RULESET_NAMES[kind],
             "branch",
             (f"refs/heads/{branch}",),
-            branch_rules,
-            required_checks=checks,
+            base_rules if direct else (*base_rules, review_rule),
+            required_checks=() if direct else checks,
             branch=branch,
         )
-        for kind, branch in (
-            ("default", repository["default_branch"]),
-            ("development", repository["development_branch"]),
+        for kind, branch, direct in (
+            ("default", repository["default_branch"], False),
+            ("development", repository["development_branch"], direct_push),
         )
     ]
     tag_pattern = protection.get("release_tag_pattern")

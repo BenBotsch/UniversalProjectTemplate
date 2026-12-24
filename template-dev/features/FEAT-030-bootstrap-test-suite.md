@@ -13,7 +13,7 @@ blocked_by_decisions: []
 agent_ready: true
 related_issues: ["#59"]
 created_at: "2026-11-10"
-updated_at: "2026-12-21"
+updated_at: "2026-12-24"
 ---
 
 # FEAT-030: Build Bootstrap End-to-End Test Suite
@@ -60,7 +60,7 @@ public test repository. §21.6 lists bootstrap cases (rerun, existing labels, mi
 
 - [x] **T1:** Fixture tree and mock E2E flow.
 - [x] **T2:** Regression cases R3 to R7.
-- [ ] **T3:** Live workflow and README.
+- [x] **T3:** Live workflow and README.
 
 ## Acceptance Criteria
 
@@ -87,7 +87,10 @@ python -m pytest tests/e2e
   a second run changed nothing and `audit` reported no drift. The private repository reported
   its rulesets as `UNPROTECTED`. The `init` commit stayed local, so the run does not cover the
   merge of the initialization.
-- Open: T3 (live workflow and `tests/e2e/README.md`).
+- The live workflow uses the existing repositories `upt-smoke-public` and `upt-smoke-python` and a
+  fine-grained token that is limited to them.
+- Open: the maintainer creates the token and the environment `e2e-live`; the workflow has not run
+  yet and can be started once it is on `main`.
 
 ## Agent Notes
 

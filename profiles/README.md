@@ -24,7 +24,7 @@ project-bootstrap apply-profile --profile python --path ../my-project [--apply] 
 
 `--source DIR` reads profiles from another directory. The default is this directory of the
 installed template checkout. Like every command, `apply-profile` only reports the plan without
-`--apply`. It does not commit, so review and commit the changes on a work branch.
+`--apply`. It does not commit, so review and commit the changes yourself.
 
 A second run plans only `noop`. A file or block the project has edited is reported as a conflict
 and kept. `--force` replaces it with the profile's version. A file deleted after the profile was

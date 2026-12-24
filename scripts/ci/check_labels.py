@@ -7,6 +7,9 @@ name prefix matches the declared group. Labels in group "meta" carry no prefix.
 ``aliases`` (schema 1.1) are non-empty strings of at most 50 characters; an alias must not
 equal a label name or another alias, compared case-insensitively.
 
+If ``.github/release.yml`` exists beside the labels file's directory, every label it names
+must be configured; ``*`` stands for all other labels.
+
 Usage: python -I scripts/ci/check_labels.py [path]   (default: .project/labels.yml)
 Exit codes: 0 valid, 1 invalid or unreadable file.
 Requires: pyyaml (see scripts/ci/requirements.txt).
@@ -65,6 +68,27 @@ def check_document(data: Any) -> list[str]:
         errors.extend(_check_label(index, label, seen))
     errors.extend(_check_aliases(labels, seen))
     return errors
+
+
+def check_release_notes(release: Any, labels: Any) -> list[str]:
+    """Check the labels that the release notes configuration of GitHub names.
+
+    Args:
+        release: Parsed ``.github/release.yml``.
+        labels: Parsed labels document.
+
+    Returns:
+        One message per unknown label or structural problem.
+    """
+    try:
+        changelog = release["changelog"]
+        sections = [changelog.get("exclude", {}), *changelog["categories"]]
+        sections += [c["exclude"] for c in changelog["categories"] if "exclude" in c]
+        used = [name for section in sections for name in section.get("labels", [])]
+    except (AttributeError, KeyError, TypeError):
+        return ["expected 'changelog.categories' with lists of 'labels'"]
+    known = {label["name"] for label in labels["labels"]}
+    return [f"label {name!r} is not configured" for name in used if name not in known | {"*"}]
 
 
 def _check_aliases(labels: list[Any], names: dict[str, int]) -> list[str]:
@@ -170,6 +194,17 @@ def main(argv: list[str]) -> int:
     errors = check_document(data)
     for message in errors:
         print(f"error: {path}: {message}", file=sys.stderr)
+
+    release_path = path.resolve().parent.parent / ".github" / "release.yml"
+    if not errors and release_path.is_file():
+        try:
+            release = yaml.safe_load(release_path.read_text(encoding="utf-8"))
+        except yaml.YAMLError as exc:
+            errors = [f"invalid YAML: {exc}"]
+        else:
+            errors = check_release_notes(release, data)
+        for message in errors:
+            print(f"error: {release_path}: {message}", file=sys.stderr)
     if errors:
         print(f"{len(errors)} error(s) in {path}", file=sys.stderr)
         return 1
