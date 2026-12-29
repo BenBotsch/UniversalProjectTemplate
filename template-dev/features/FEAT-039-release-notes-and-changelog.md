@@ -13,7 +13,7 @@ blocked_by_decisions: []
 agent_ready: true
 related_issues: ["#68"]
 created_at: "2026-11-10"
-updated_at: "2026-12-24"
+updated_at: "2026-12-29"
 ---
 
 # FEAT-039: Configure Release Notes Categories and Changelog Process
@@ -76,6 +76,8 @@ python -I scripts/ci/check_labels.py
 
 - `check_labels.py` did not read `release.yml` before; it does now, and
   `tests/ci/test_check_labels.py` runs that check in CI.
+- The changelog check also accepts the headings that release-please writes (`FEAT-040`). In the
+  template, `## [Unreleased]` stands below the releases, so that `init` keeps only that heading.
 - Open: the first acceptance criterion needs a draft release on GitHub after the file is on `main`.
 
 ## Agent Notes

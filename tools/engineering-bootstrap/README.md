@@ -303,6 +303,7 @@ credential-like values with `***`, also at debug level.
 `--format json` and `--report-file` write a report that follows
 [report-1.1.schema.json](src/engineering_bootstrap/schemas/report-1.1.schema.json):
 
+<!-- x-release-please-start-version -->
 ```json
 {
   "report_version": "1.1",
@@ -324,6 +325,7 @@ credential-like values with `***`, also at debug level.
   ]
 }
 ```
+<!-- x-release-please-end -->
 
 | Field | Meaning |
 |---|---|

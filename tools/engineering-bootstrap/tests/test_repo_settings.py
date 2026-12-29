@@ -68,6 +68,7 @@ def test_desired_values_come_from_project_workflow_and_bootstrap(files: Files) -
     assert settings["actions_permissions"].value == {"enabled": True, "allowed_actions": "selected"}
     assert settings["actions_selected"].value["patterns_allowed"] == [
         "DavidAnson/markdownlint-cli2-action@*",
+        "googleapis/release-please-action@*",
         "lycheeverse/lychee-action@*",
     ]
     assert settings["workflow_permissions"].value == {

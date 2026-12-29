@@ -1,0 +1,40 @@
+# Proposes version and changelog as a pull request into main and, after a maintainer merged it,
+# creates the tag and the GitHub release. It never merges. The job is skipped until the GitHub App
+# is configured; see "Release Automation" in docs/governance/branching-and-releases.md.
+name: "Release Please"
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: "release-please"
+    if: vars.RELEASE_APP_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Holds the private key; restrict its deployment branches to main.
+    environment: "release"
+    steps:
+      # A pull request opened with the workflow token would start no checks.
+      - name: "Create the app token"
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - name: "Open the release pull request or publish the release"
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          config-file: "release-please-config.json"
+          manifest-file: ".release-please-manifest.json"
