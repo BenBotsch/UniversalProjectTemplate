@@ -25,6 +25,7 @@ bootstrap:
     - "template-dev/"
     - "tools/engineering-bootstrap/"
     - "profiles/"
+    - "dashboard/"
     - ".github/workflows/bootstrap-e2e.yml"
     # Releases of the template itself; a derived project sets up its own release automation.
     - ".github/workflows/release-please.yml"

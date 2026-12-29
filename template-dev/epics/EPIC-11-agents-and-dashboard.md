@@ -31,7 +31,7 @@ Bounded, traceable agent automation and a cross-repository dashboard built on ex
 | [FEAT-049](../features/FEAT-049-agent-task-queue.md) | Implement Agent Task Queue with agent Labels | 5 | medium | 009, 018 | planned |
 | [FEAT-050](../features/FEAT-050-agentic-workflows.md) | Add Low-Risk Agentic Workflows | 5 | low | 018, 049 | planned |
 | [FEAT-051](../features/FEAT-051-cross-repo-audit.md) | Audit All Repositories of an Owner | 5 | medium | 029 | implemented |
-| [FEAT-052](../features/FEAT-052-dashboard-data-model.md) | Define Dashboard Data Model and Export | 5 | medium | 013, 051 | planned |
+| [FEAT-052](../features/FEAT-052-dashboard-data-model.md) | Define Dashboard Data Model and Export | 5 | medium | 013, 051 | implemented |
 | [FEAT-053](../features/FEAT-053-dashboard-mvp.md) | Build Read-Only Dashboard MVP | 5 | low | 052 | planned |
 | [FEAT-054](../features/FEAT-054-controlled-script-execution.md) | Allow Controlled Execution of Declared Scripts | 5 | low | 053 | planned |
 

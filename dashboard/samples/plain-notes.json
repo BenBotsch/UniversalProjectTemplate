@@ -1,0 +1,175 @@
+{
+  "snapshot_version": "1.0",
+  "generated_at": "2026-12-29T09:05:00+00:00",
+  "repository": "example-org/plain-notes",
+  "sources": {
+    "audit": {
+      "report_version": "1.0",
+      "generated_at": "2026-12-29T09:00:00+00:00"
+    },
+    "config": "example-org/plain-notes/.project/",
+    "api": "/repos/example-org/plain-notes"
+  },
+  "health": {
+    "status": "unconfigured",
+    "score": null,
+    "capped": null,
+    "indicators": null
+  },
+  "identity": {
+    "project_name": null,
+    "purpose": null,
+    "project_status": null,
+    "stack": null,
+    "visibility": "public",
+    "archived": false,
+    "version": null,
+    "default_branch": "main",
+    "url": "https://github.com/example-org/plain-notes",
+    "template": {
+      "source": null,
+      "version": null,
+      "status": null
+    }
+  },
+  "work_items": {
+    "open": 0,
+    "by_type": {},
+    "by_priority": {},
+    "by_status": {},
+    "by_effort": {},
+    "agent_ready": 0
+  },
+  "delivery": {
+    "open_pull_requests": 0,
+    "draft_pull_requests": 0,
+    "review_requested": 0,
+    "release_candidates": null,
+    "branch_protection": null,
+    "latest_release": null
+  },
+  "ci_cd": {
+    "branch": "main",
+    "recent_runs": {
+      "total": 0,
+      "success": 0,
+      "failure": 0,
+      "other": 0,
+      "in_progress": 0,
+      "average_duration_seconds": null
+    },
+    "workflows": [],
+    "artifacts": 0
+  },
+  "security": {
+    "critical_violations": null,
+    "dependabot_alerts": null,
+    "code_scanning_alerts": null,
+    "secret_findings": null,
+    "security_configuration": null,
+    "policy": null
+  },
+  "docs": {
+    "readme": null,
+    "index": null,
+    "adrs": [],
+    "open_documentation_issues": 0
+  },
+  "agents": {
+    "enabled": null,
+    "instructions": null,
+    "human_release_approval": null,
+    "issues": {}
+  },
+  "scripts": null,
+  "unavailable": [
+    {
+      "field": "identity.project_name",
+      "reason": "not_configured"
+    },
+    {
+      "field": "identity.purpose",
+      "reason": "not_configured"
+    },
+    {
+      "field": "identity.project_status",
+      "reason": "not_configured"
+    },
+    {
+      "field": "identity.stack",
+      "reason": "not_configured"
+    },
+    {
+      "field": "delivery.release_candidates",
+      "reason": "not_configured"
+    },
+    {
+      "field": "security.policy",
+      "reason": "not_configured"
+    },
+    {
+      "field": "agents.enabled",
+      "reason": "not_configured"
+    },
+    {
+      "field": "agents.instructions",
+      "reason": "not_configured"
+    },
+    {
+      "field": "agents.human_release_approval",
+      "reason": "not_configured"
+    },
+    {
+      "field": "scripts",
+      "reason": "not_configured"
+    },
+    {
+      "field": "health.score",
+      "reason": "not_audited"
+    },
+    {
+      "field": "health.capped",
+      "reason": "not_audited"
+    },
+    {
+      "field": "health.indicators",
+      "reason": "not_audited"
+    },
+    {
+      "field": "identity.template.status",
+      "reason": "not_audited"
+    },
+    {
+      "field": "delivery.branch_protection",
+      "reason": "not_audited"
+    },
+    {
+      "field": "security.critical_violations",
+      "reason": "not_audited"
+    },
+    {
+      "field": "security.secret_findings",
+      "reason": "not_audited"
+    },
+    {
+      "field": "security.security_configuration",
+      "reason": "not_audited"
+    },
+    {
+      "field": "docs.index",
+      "reason": "not_audited"
+    },
+    {
+      "field": "docs.readme",
+      "reason": "not_audited"
+    },
+    {
+      "field": "security.dependabot_alerts",
+      "reason": "forbidden"
+    },
+    {
+      "field": "security.code_scanning_alerts",
+      "reason": "not_available"
+    }
+  ]
+}

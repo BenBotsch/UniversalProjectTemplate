@@ -1,0 +1,402 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dashboard repository snapshot 1.0",
+  "description": "State of one repository for the dashboard. x-source names the origin of a field: config (.project/ files), audit (project-bootstrap audit --owner) or api (GitHub REST API). null means unknown if the field or its parent is listed in 'unavailable', otherwise that there is none. Every change needs a new snapshot_version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "snapshot_version",
+    "generated_at",
+    "repository",
+    "sources",
+    "health",
+    "identity",
+    "work_items",
+    "delivery",
+    "ci_cd",
+    "security",
+    "docs",
+    "agents",
+    "scripts",
+    "unavailable"
+  ],
+  "properties": {
+    "snapshot_version": {"const": "1.0"},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "repository": {"type": "string", "pattern": "^[^/]+/[^/]+$"},
+    "sources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["audit", "config", "api"],
+      "properties": {
+        "audit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["report_version", "generated_at"],
+          "properties": {
+            "report_version": {"type": "string"},
+            "generated_at": {"type": "string", "format": "date-time"}
+          }
+        },
+        "config": {"type": "string"},
+        "api": {"type": "string"}
+      }
+    },
+    "health": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "score", "capped", "indicators"],
+      "properties": {
+        "status": {
+          "description": "Result of the audit.",
+          "x-source": "audit",
+          "enum": ["passed", "findings", "failed", "unconfigured"]
+        },
+        "score": {
+          "description": "Health score. Never show it without security.critical_violations.",
+          "x-source": "audit",
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "capped": {
+          "description": "A critical violation lowered the score.",
+          "x-source": "audit",
+          "type": ["boolean", "null"]
+        },
+        "indicators": {
+          "description": "Status per health indicator.",
+          "x-source": "audit",
+          "type": ["object", "null"],
+          "additionalProperties": {"enum": ["pass", "fail", "unknown"]}
+        }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_name",
+        "purpose",
+        "project_status",
+        "stack",
+        "visibility",
+        "archived",
+        "version",
+        "default_branch",
+        "url",
+        "template"
+      ],
+      "properties": {
+        "project_name": {"description": "project.name", "x-source": "config", "type": ["string", "null"]},
+        "purpose": {"description": "project.description", "x-source": "config", "type": ["string", "null"]},
+        "project_status": {"description": "project.status", "x-source": "config", "type": ["string", "null"]},
+        "stack": {
+          "description": "technology",
+          "x-source": "config",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["languages", "frameworks", "platforms", "package_managers"],
+          "properties": {
+            "languages": {"type": "array", "items": {"type": "string"}},
+            "frameworks": {"type": "array", "items": {"type": "string"}},
+            "platforms": {"type": "array", "items": {"type": "string"}},
+            "package_managers": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "visibility": {
+          "description": "Visibility on GitHub.",
+          "x-source": "audit",
+          "enum": ["public", "private", "internal"]
+        },
+        "archived": {"description": "The repository is archived.", "x-source": "audit", "type": "boolean"},
+        "version": {"description": "Tag of the latest release.", "x-source": "api", "type": ["string", "null"]},
+        "default_branch": {"description": "Default branch on GitHub.", "x-source": "api", "type": ["string", "null"]},
+        "url": {"description": "Web address.", "x-source": "api", "type": ["string", "null"]},
+        "template": {
+          "description": "Template the repository was created from.",
+          "x-source": "audit",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source", "version", "status"],
+          "properties": {
+            "source": {"type": ["string", "null"]},
+            "version": {"type": ["string", "null"]},
+            "status": {"enum": ["current", "outdated", "unknown", null]}
+          }
+        }
+      }
+    },
+    "work_items": {
+      "description": "Open issues, counted by label.",
+      "x-source": "api",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["open", "by_type", "by_priority", "by_status", "by_effort", "agent_ready"],
+      "properties": {
+        "open": {"$ref": "#/$defs/count"},
+        "by_type": {"$ref": "#/$defs/counts"},
+        "by_priority": {"$ref": "#/$defs/counts"},
+        "by_status": {"$ref": "#/$defs/counts"},
+        "by_effort": {"$ref": "#/$defs/counts"},
+        "agent_ready": {"$ref": "#/$defs/count"}
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "open_pull_requests",
+        "draft_pull_requests",
+        "review_requested",
+        "release_candidates",
+        "branch_protection",
+        "latest_release"
+      ],
+      "properties": {
+        "open_pull_requests": {
+          "description": "Open pull requests including drafts.",
+          "x-source": "api",
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "draft_pull_requests": {
+          "description": "Open drafts.",
+          "x-source": "api",
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "review_requested": {
+          "description": "Open pull requests that wait for a requested reviewer.",
+          "x-source": "api",
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "release_candidates": {
+          "description": "Numbers of the open pull requests into the release branch of project.yml.",
+          "x-source": "api",
+          "type": ["array", "null"],
+          "items": {"type": "integer", "minimum": 1}
+        },
+        "branch_protection": {
+          "description": "Indicator release_protection.",
+          "x-source": "audit",
+          "enum": ["pass", "fail", "unknown", null]
+        },
+        "latest_release": {
+          "description": "Latest full release.",
+          "x-source": "api",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["tag", "published_at", "url"],
+          "properties": {
+            "tag": {"type": "string"},
+            "published_at": {"type": ["string", "null"]},
+            "url": {"type": "string"}
+          }
+        }
+      }
+    },
+    "ci_cd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["branch", "recent_runs", "workflows", "artifacts"],
+      "properties": {
+        "branch": {
+          "description": "Branch of the runs: the development branch of project.yml, else the default branch.",
+          "x-source": "api",
+          "type": ["string", "null"]
+        },
+        "recent_runs": {
+          "description": "Summary of the latest 50 workflow runs of the branch, without runs of forks.",
+          "x-source": "api",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["total", "success", "failure", "other", "in_progress", "average_duration_seconds"],
+          "properties": {
+            "total": {"$ref": "#/$defs/count"},
+            "success": {"$ref": "#/$defs/count"},
+            "failure": {"$ref": "#/$defs/count"},
+            "other": {"$ref": "#/$defs/count"},
+            "in_progress": {"$ref": "#/$defs/count"},
+            "average_duration_seconds": {"type": ["integer", "null"], "minimum": 0}
+          }
+        },
+        "workflows": {
+          "description": "Newest of these runs per workflow.",
+          "x-source": "api",
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "status", "conclusion", "started_at", "duration_seconds", "url"],
+            "properties": {
+              "name": {"type": ["string", "null"]},
+              "status": {"type": "string"},
+              "conclusion": {"type": ["string", "null"]},
+              "started_at": {"type": "string"},
+              "duration_seconds": {"type": ["integer", "null"], "minimum": 0},
+              "url": {"type": "string"}
+            }
+          }
+        },
+        "artifacts": {
+          "description": "Number of workflow artifacts that GitHub lists.",
+          "x-source": "api",
+          "type": ["integer", "null"],
+          "minimum": 0
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "critical_violations",
+        "dependabot_alerts",
+        "code_scanning_alerts",
+        "secret_findings",
+        "security_configuration",
+        "policy"
+      ],
+      "properties": {
+        "critical_violations": {
+          "description": "Failed critical indicators. Show them separately from the score.",
+          "x-source": "audit",
+          "type": ["array", "null"],
+          "items": {"type": "string"}
+        },
+        "dependabot_alerts": {
+          "description": "Open alerts by severity.",
+          "x-source": "api",
+          "anyOf": [{"$ref": "#/$defs/severities"}, {"type": "null"}]
+        },
+        "code_scanning_alerts": {
+          "description": "Open alerts by security severity.",
+          "x-source": "api",
+          "anyOf": [{"$ref": "#/$defs/severities"}, {"type": "null"}]
+        },
+        "secret_findings": {
+          "description": "Indicator secret_findings; the findings are not exported.",
+          "x-source": "audit",
+          "enum": ["pass", "fail", "unknown", null]
+        },
+        "security_configuration": {
+          "description": "Indicator security_configuration.",
+          "x-source": "audit",
+          "enum": ["pass", "fail", "unknown", null]
+        },
+        "policy": {
+          "description": "repository_settings.security of bootstrap.yml.",
+          "x-source": "config",
+          "type": ["object", "null"],
+          "additionalProperties": {"type": "boolean"}
+        }
+      }
+    },
+    "docs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["readme", "index", "adrs", "open_documentation_issues"],
+      "properties": {
+        "readme": {
+          "description": "Indicator readme.",
+          "x-source": "audit",
+          "enum": ["pass", "fail", "unknown", null]
+        },
+        "index": {
+          "description": "Indicator docs_index.",
+          "x-source": "audit",
+          "enum": ["pass", "fail", "unknown", null]
+        },
+        "adrs": {
+          "description": "Paths of the architecture decision records.",
+          "x-source": "api",
+          "type": ["array", "null"],
+          "items": {"type": "string"}
+        },
+        "open_documentation_issues": {
+          "description": "Open issues with the label type:documentation.",
+          "x-source": "api",
+          "type": ["integer", "null"],
+          "minimum": 0
+        }
+      }
+    },
+    "agents": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "instructions", "human_release_approval", "issues"],
+      "properties": {
+        "enabled": {"description": "agents.enabled", "x-source": "config", "type": ["boolean", "null"]},
+        "instructions": {"description": "agents.instructions", "x-source": "config", "type": ["string", "null"]},
+        "human_release_approval": {
+          "description": "agents.human_release_approval",
+          "x-source": "config",
+          "type": ["boolean", "null"]
+        },
+        "issues": {
+          "description": "Open issues per agent:* label.",
+          "x-source": "api",
+          "anyOf": [{"$ref": "#/$defs/counts"}, {"type": "null"}]
+        }
+      }
+    },
+    "scripts": {
+      "description": "Commands declared in scripts of workflow.yml, never inferred from files.",
+      "x-source": "config",
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "command", "approval"],
+        "properties": {
+          "id": {"type": "string"},
+          "command": {"type": "string"},
+          "approval": {"enum": ["none", "environment"]}
+        }
+      }
+    },
+    "unavailable": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["field", "reason"],
+        "properties": {
+          "field": {"type": "string", "minLength": 1},
+          "reason": {
+            "enum": [
+              "not_configured",
+              "invalid_configuration",
+              "not_audited",
+              "not_available",
+              "forbidden",
+              "request_failed"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0},
+    "counts": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z0-9-]+$"},
+      "additionalProperties": {"$ref": "#/$defs/count"}
+    },
+    "severities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["critical", "high", "medium", "low", "other"],
+      "properties": {
+        "critical": {"$ref": "#/$defs/count"},
+        "high": {"$ref": "#/$defs/count"},
+        "medium": {"$ref": "#/$defs/count"},
+        "low": {"$ref": "#/$defs/count"},
+        "other": {"$ref": "#/$defs/count"}
+      }
+    }
+  }
+}
