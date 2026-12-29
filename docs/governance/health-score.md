@@ -3,6 +3,8 @@
 `project-bootstrap audit --repo OWNER/NAME` judges a repository with a score from 0 to 100 and
 lists security violations separately. The audit only reads. It takes the configuration from the
 local `.project/` directory and reads files from the default branch of the repository.
+`project-bootstrap audit --owner OWNER` does the same for every repository of an owner, each with its
+own configuration.
 
 ## Indicators
 

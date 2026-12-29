@@ -29,6 +29,8 @@ from engineering_bootstrap.resources import branches, labels, repo_settings, rul
 PASS = "pass"  # noqa: S105 - an indicator status, not a password
 FAIL = "fail"
 UNKNOWN = "unknown"
+# Internal: the request failed. Reported as unknown and listed in Health.unchecked.
+_ERROR = "error"
 
 CRITICAL_INDICATORS = frozenset({"release_protection", "security_configuration", "secret_findings"})
 SECURITY_SETTINGS = frozenset(
@@ -107,6 +109,8 @@ class Health:
         score: 0 to 100, or None if it cannot be computed.
         capped: Critical violations lowered the score to the configured cap.
         note: Why there is no score.
+        unchecked: Indicators that are unknown because a request failed, not by design. The JSON
+            report shows them only as ``unknown``.
     """
 
     indicators: Sequence[Indicator]
@@ -115,6 +119,7 @@ class Health:
     capped: bool = False
     note: str = ""
     critical_violations: Sequence[str] = field(default_factory=tuple)
+    unchecked: Sequence[str] = field(default_factory=tuple)
 
     def to_dict(self) -> dict[str, Any]:
         """Return the ``health`` object of the JSON report."""
@@ -170,20 +175,31 @@ def evaluate_health(
     settings = config.files["bootstrap"].get("health")
     weights = settings["weights"] if settings else {}
     names = weights or checks
+    unchecked = [name for name in names if checks[name][0] == _ERROR]
     indicators = [
-        Indicator(name, *checks[name], name in CRITICAL_INDICATORS, weights.get(name))
+        Indicator(
+            name,
+            UNKNOWN if name in unchecked else checks[name][0],
+            checks[name][1],
+            name in CRITICAL_INDICATORS,
+            weights.get(name),
+        )
         for name in names
     ]
     violations = [i.name for i in indicators if i.critical and i.status == FAIL]
     template = _template_version(client, config)
     if settings is None:
         note = "bootstrap.yml has no health section; migrate it to schema_version 1.4"
-        return Health(indicators, template, note=note, critical_violations=violations)
+        return Health(
+            indicators, template, note=note, critical_violations=violations, unchecked=unchecked
+        )
 
     total = sum(i.weight or 0 for i in indicators if i.status != UNKNOWN)
     if not total:
         note = "no weighted indicator could be determined"
-        return Health(indicators, template, note=note, critical_violations=violations)
+        return Health(
+            indicators, template, note=note, critical_violations=violations, unchecked=unchecked
+        )
     score = 100 * sum(i.weight or 0 for i in indicators if i.status == PASS) // total
     cap = settings["critical_score_cap"]
     capped = bool(violations) and score > cap
@@ -193,6 +209,7 @@ def evaluate_health(
         score=cap if capped else score,
         capped=capped,
         critical_violations=violations,
+        unchecked=unchecked,
     )
 
 
@@ -285,7 +302,7 @@ def _secret_findings(client: HealthClient, repo: str) -> tuple[str, str]:
     except PermissionDeniedError:
         return UNKNOWN, "the token may not read secret scanning alerts"
     except GitHubError as exc:
-        return UNKNOWN, str(exc)
+        return _ERROR, str(exc)
     if found:
         return FAIL, f"{found} open secret scanning alert(s)"
     return PASS, ""
@@ -325,10 +342,10 @@ def _file_checks(
             f"/repos/{repo}/git/trees/{quote(branch, safe='')}", params={"recursive": "1"}
         )
     except GitHubError as exc:
-        return {name: (UNKNOWN, f"cannot read the files of {branch!r}: {exc}") for name in checks}
+        return {name: (_ERROR, f"cannot read the files of {branch!r}: {exc}") for name in checks}
     if body.get("truncated"):
         reason = "GitHub truncated the file list of the repository"
-        return {name: (UNKNOWN, reason) for name in checks}
+        return {name: (_ERROR, reason) for name in checks}
     entries = body["tree"]
     snapshot = _Snapshot(
         client,
@@ -341,7 +358,7 @@ def _file_checks(
         try:
             results[name] = check(snapshot, config)
         except GitHubError as exc:
-            results[name] = (UNKNOWN, str(exc))
+            results[name] = (_ERROR, str(exc))
     return results
 
 

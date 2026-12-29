@@ -129,15 +129,6 @@ def test_validate_has_no_repo_option() -> None:
     assert exit_info.value.code == EXIT_USAGE
 
 
-def test_unimplemented_commands_exit_with_usage_error(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    code = main(["audit", "--owner", "octo"])
-
-    assert code == EXIT_USAGE
-    assert "not implemented yet" in capsys.readouterr().err
-
-
 LABELS_YML = """schema_version: "1.0"
 name: labels
 labels:

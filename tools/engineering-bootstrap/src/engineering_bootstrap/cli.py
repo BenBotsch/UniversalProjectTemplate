@@ -6,7 +6,7 @@ Every command runs as a dry run unless ``--apply`` is given. Exit codes:
 - ``1``: a change failed, ``audit`` found drift or a security violation, the configuration is
   invalid, no token is available, or ``apply-rulesets`` found an unprotected repository without
   ``--allow-unprotected``.
-- ``2``: invalid usage, an unconfirmed prune, or a command that is not implemented yet.
+- ``2``: invalid usage or an unconfirmed prune.
 
 ``init`` refuses to run against a template repository with exit code ``1``, and so does
 ``apply-profile`` in the template checkout itself.
@@ -26,8 +26,10 @@ import httpx
 
 from engineering_bootstrap import __version__
 from engineering_bootstrap.audit import run_audit
+from engineering_bootstrap.audit_owner import OwnerReport, render_owner_text, run_owner_audit
 from engineering_bootstrap.config import (
     CONFIG_NAMES,
+    SCHEMA_DIR_NAME,
     ConfigError,
     ProjectConfig,
     load_config,
@@ -63,6 +65,7 @@ DEFAULT_CONFIG = Path(".project/bootstrap.yml")
 CONFIG_RESOURCE = "config"
 # OWNER/NAME as GitHub allows them; also keeps the value from changing the API path.
 REPO_PATTERN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}")
+OWNER_PATTERN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
 PROFILES_DIR = "profiles"
 # The template checkout that contains this tool: tools/engineering-bootstrap/src/<package>/.
 TEMPLATE_ROOT = Path(__file__).resolve().parents[4]
@@ -200,12 +203,19 @@ def build_parser() -> argparse.ArgumentParser:
     audit = commands.add_parser(
         "audit",
         parents=[common],
-        help="report how a repository differs from its configuration (read-only)",
+        help="report how one or all repositories differ from their configuration (read-only)",
     )
     target = audit.add_mutually_exclusive_group(required=True)
     target.add_argument("--repo", metavar="OWNER/NAME")
     target.add_argument(
-        "--owner", metavar="OWNER", help="all repositories of an owner (not implemented yet)"
+        "--owner",
+        metavar="OWNER",
+        help="all repositories of a user or organization that were created from the template",
+    )
+    audit.add_argument(
+        "--include-all",
+        action="store_true",
+        help="with --owner, also cover archived, template and other repositories",
     )
     return parser
 
@@ -381,12 +391,44 @@ def _apply_rulesets(
     )
 
 
-def _audit(args: argparse.Namespace, transport: httpx.BaseTransport | None) -> Report | int:
-    if args.owner is not None:
-        print("project-bootstrap audit --owner: not implemented yet", file=sys.stderr)
+def _audit_owner(
+    args: argparse.Namespace, transport: httpx.BaseTransport | None
+) -> OwnerReport | int:
+    if not OWNER_PATTERN.fullmatch(args.owner):
+        print(f"invalid --owner {args.owner!r}", file=sys.stderr)
         return EXIT_USAGE
+    schema_dir = resolve_config_dir(args.config) / SCHEMA_DIR_NAME
+    if not schema_dir.is_dir():
+        print(
+            f"no schemas in {schema_dir.as_posix()}; run in a checkout of the template or pass"
+            " --config",
+            file=sys.stderr,
+        )
+        return EXIT_FAILED
+    try:
+        token = resolve_token()
+    except AuthenticationError as exc:
+        print(str(exc), file=sys.stderr)
+        return EXIT_FAILED
+    install_redaction(token)
+    with GitHubClient(token, transport=transport, read_only=True) as client:
+        try:
+            return run_owner_audit(client, args.owner, schema_dir, include_all=args.include_all)
+        except GitHubError as exc:
+            print(f"cannot list the repositories of {args.owner}: {exc}", file=sys.stderr)
+            return EXIT_FAILED
+
+
+def _audit(
+    args: argparse.Namespace, transport: httpx.BaseTransport | None
+) -> Report | OwnerReport | int:
     if args.apply:
         print("audit never writes; run the fix commands of its report", file=sys.stderr)
+        return EXIT_USAGE
+    if args.owner is not None:
+        return _audit_owner(args, transport)
+    if args.include_all:
+        print("--include-all requires --owner", file=sys.stderr)
         return EXIT_USAGE
     prepared = _prepare_remote(args)
     if isinstance(prepared, int):
@@ -551,15 +593,20 @@ def _init(args: argparse.Namespace, transport: httpx.BaseTransport | None) -> Re
     )
 
 
-def _emit(report: Report, args: argparse.Namespace) -> int:
-    sys.stdout.write(render_json(report) if args.format == "json" else render_text(report))
+def _emit(report: Report | OwnerReport, args: argparse.Namespace) -> int:
+    if args.format == "json":
+        sys.stdout.write(render_json(report))
+    elif isinstance(report, OwnerReport):
+        sys.stdout.write(render_owner_text(report))
+    else:
+        sys.stdout.write(render_text(report))
     if args.report_file is not None:
         try:
             args.report_file.write_text(render_json(report), encoding="utf-8")
         except OSError as exc:
             print(f"cannot write report file {args.report_file}: {exc.strerror}", file=sys.stderr)
             return EXIT_FAILED
-    return EXIT_FAILED if report.failed or report.drift or report.violations else EXIT_OK
+    return EXIT_OK if report.passed else EXIT_FAILED
 
 
 def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | None = None) -> int:

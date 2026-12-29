@@ -250,7 +250,7 @@ class GitHubClient:
         method = method.upper()
         if self._read_only and method != "GET":
             raise GitHubError(f"{method} {url}: refused, the client is read-only")
-        self._check_origin(url)
+        self._check_target(url)
         retryable = method in IDEMPOTENT_METHODS
         attempt = 0
         while True:
@@ -324,7 +324,10 @@ class GitHubClient:
             next_url = response.links.get("next", {}).get("url")
             query = None
 
-    def _check_origin(self, url: str) -> None:
+    def _check_target(self, url: str) -> None:
+        # httpx would resolve them, so a name in the path could select another endpoint.
+        if {".", ".."} & set(url.partition("?")[0].split("/")):
+            raise GitHubError(f"refusing a path with dot segments: {url}")
         target = httpx.URL(url)
         if target.is_absolute_url and (target.scheme, target.netloc) != (
             self._base.scheme,

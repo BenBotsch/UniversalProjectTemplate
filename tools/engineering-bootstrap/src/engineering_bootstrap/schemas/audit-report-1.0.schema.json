@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "project-bootstrap owner audit report 1.0",
+  "description": "Machine-readable result of 'project-bootstrap audit --owner'.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["report_version", "tool", "owner", "generated_at", "private_included", "summary", "security_violations", "repositories", "excluded"],
+  "properties": {
+    "report_version": {"const": "1.0"},
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": {"const": "engineering-bootstrap"},
+        "version": {"type": "string", "minLength": 1}
+      }
+    },
+    "owner": {"type": "string", "minLength": 1},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "private_included": {
+      "description": "False if only public repositories were listed; the token may not see private ones.",
+      "type": "boolean"
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repositories", "passed", "findings", "failed", "unconfigured", "excluded", "drift_items", "security_violations"],
+      "properties": {
+        "repositories": {"$ref": "#/$defs/count"},
+        "passed": {"$ref": "#/$defs/count"},
+        "findings": {"$ref": "#/$defs/count"},
+        "failed": {"$ref": "#/$defs/count"},
+        "unconfigured": {"$ref": "#/$defs/count"},
+        "excluded": {"$ref": "#/$defs/count"},
+        "drift_items": {"$ref": "#/$defs/count"},
+        "security_violations": {"$ref": "#/$defs/count"}
+      }
+    },
+    "security_violations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repository", "indicator", "detail"],
+        "properties": {
+          "repository": {"$ref": "#/$defs/repository"},
+          "indicator": {"type": "string", "minLength": 1},
+          "detail": {"type": "string"}
+        }
+      }
+    },
+    "repositories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "visibility", "archived", "template_source", "template_version", "status", "score", "error", "audit"],
+        "properties": {
+          "name": {"$ref": "#/$defs/repository"},
+          "visibility": {"enum": ["public", "private", "internal"]},
+          "archived": {"type": "boolean"},
+          "template_source": {"type": ["string", "null"]},
+          "template_version": {"type": ["string", "null"]},
+          "status": {
+            "description": "findings: drift or a security violation; failed: not or only partly checked; unconfigured: no configuration of the template.",
+            "enum": ["passed", "findings", "failed", "unconfigured"]
+          },
+          "score": {"type": ["integer", "null"], "minimum": 0, "maximum": 100},
+          "error": {"description": "Why the audit could not run or is incomplete, or empty.", "type": "string"},
+          "audit": {
+            "description": "Report of the repository as described by report-1.1.schema.json, or null if the audit could not run.",
+            "type": ["object", "null"],
+            "required": ["report_version", "summary", "changes", "health"],
+            "properties": {"report_version": {"const": "1.1"}}
+          }
+        }
+      }
+    },
+    "excluded": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "reason"],
+        "properties": {
+          "name": {"$ref": "#/$defs/repository"},
+          "reason": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0},
+    "repository": {"type": "string", "pattern": "^[^/]+/[^/]+$"}
+  }
+}

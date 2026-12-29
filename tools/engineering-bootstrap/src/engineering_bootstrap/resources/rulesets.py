@@ -30,6 +30,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
+from urllib.parse import quote
 
 from engineering_bootstrap.engine import Action, Change
 from engineering_bootstrap.github import GitHubError, NotFoundError, PermissionDeniedError
@@ -373,7 +374,7 @@ class RulesetResource:
         """
         try:
             body = self.client.get_json(
-                self._url(f"/commits/{branch}/check-runs"),
+                self._url(f"/commits/{quote(branch, safe='/')}/check-runs"),
                 params={"check_name": check, "filter": "latest", "per_page": 1},
             )
         except PermissionDeniedError:
