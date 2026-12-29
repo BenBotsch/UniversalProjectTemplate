@@ -85,6 +85,8 @@ it; in the JSON report these are `changes[].details.drift`, `expected`, `actual`
 `skipped` but still drift. Other `skipped` items are not: features the plan does not offer
 (including `UNPROTECTED` repositories), unmanaged labels and rulesets, and status checks that never
 ran. The exit code is `1` if there is drift, a security violation or something cannot be checked.
+What could not be checked is a `failed` item, or, for secret alerts and files, a health indicator
+named on the error output.
 Reading settings and rulesets needs a token with administration access to the repository.
 
 `audit` also judges the health of the repository: indicators that pass, fail or are unknown, a
@@ -119,10 +121,10 @@ Options of `init`:
 
 Without `--config`, `init` reads `.project/bootstrap.yml` of the clone given by `--path`.
 
-Exit codes: `0` success, `1` a change failed, `audit` found drift or a security violation, the
-configuration is invalid, no token is available, `apply-rulesets` found an unprotected repository
-or `init` refused the target, `2` invalid usage, an invalid `init` value or an unconfirmed
-`--prune`.
+Exit codes: `0` success, `1` a change failed, `audit` found drift or a security violation or could
+not check everything, the configuration is invalid, no token is available, `apply-rulesets` found an
+unprotected repository or `init` refused the target, `2` invalid usage, an invalid `init` value or
+an unconfirmed `--prune`.
 
 Options of `apply-profile`:
 

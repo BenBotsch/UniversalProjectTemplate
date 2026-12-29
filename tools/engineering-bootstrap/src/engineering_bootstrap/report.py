@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
@@ -33,6 +34,8 @@ class Report:
         changes: All changes in execution order.
         generated_at: Time the report was created; injectable for tests.
         health: Health check of an audit, see :meth:`~engineering_bootstrap.health.Health.to_dict`.
+        unchecked: Health indicators of an audit that a failed request left without an answer. The
+            JSON report shows them only as ``unknown``.
     """
 
     command: str
@@ -41,6 +44,7 @@ class Report:
     changes: list[Change]
     generated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     health: dict[str, Any] | None = None
+    unchecked: Sequence[str] = ()
 
     @property
     def summary(self) -> dict[str, int]:
@@ -65,8 +69,8 @@ class Report:
 
     @property
     def passed(self) -> bool:
-        """True if nothing failed and an audit found neither drift nor a security violation."""
-        return not (self.failed or self.drift or self.violations)
+        """True if nothing failed and an audit was complete, without drift or a violation."""
+        return not (self.failed or self.drift or self.violations or self.unchecked)
 
     def to_dict(self) -> dict[str, Any]:
         """Return the report in the layout of the JSON schema."""

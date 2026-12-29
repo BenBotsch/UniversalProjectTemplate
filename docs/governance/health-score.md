@@ -28,6 +28,10 @@ answer; the indicator is then left out of the score.
 Indicators that need files are also `unknown` when GitHub cannot list the files of the default
 branch, for example in an empty repository.
 
+An indicator can also be `unknown` because a request to GitHub failed or GitHub truncated the file
+list. The audit is then incomplete and exits with `1`, even if everything else passes. The detail of
+the indicator gives the reason.
+
 A successful check run does not show that tests were executed, so `tests` never passes. Verify test
 execution in the workflow logs or in the coverage report.
 

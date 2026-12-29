@@ -9,12 +9,13 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 import yaml
 from conftest import REPO, REPOSITORY_ROOT, Fake
 from jsonschema import Draft202012Validator
 
-from engineering_bootstrap.cli import EXIT_FAILED, EXIT_OK
+from engineering_bootstrap.cli import EXIT_FAILED, EXIT_OK, main
 from engineering_bootstrap.report import REPORT_VERSION
 
 GITHUB_ACTIONS_APP = 15368
@@ -257,6 +258,39 @@ def test_resources_that_cannot_be_read_are_unknown(
     assert result.code == EXIT_FAILED
 
 
+@pytest.mark.parametrize("output", ["text", "json"])
+@pytest.mark.parametrize(
+    ("path", "unchecked"),
+    [
+        ("/secret-scanning/alerts", "secret_findings"),
+        (
+            "/git/trees/main",
+            "readme, agent_instructions, issue_templates, ci_workflows, docs_index",
+        ),
+    ],
+)
+def test_failed_request_does_not_pass_the_audit(
+    healthy: Fake, capsys: pytest.CaptureFixture[str], path: str, unchecked: str, output: str
+) -> None:
+    def reply(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith(path):
+            return httpx.Response(422, json={"message": "Unprocessable"})
+        return healthy.transport.handle_request(request)
+
+    arguments = ["audit", "--repo", REPO, "--format", output]
+    code = main(arguments, transport=httpx.MockTransport(reply))
+
+    captured = capsys.readouterr()
+    assert code == EXIT_FAILED
+    indicators = set(unchecked.split(", "))
+    named = captured.err.partition("could not check: ")[2].strip()
+    assert set(named.split(", ")) == indicators
+    if output == "json":
+        health = json.loads(captured.out)["health"]
+        unknown = {i["name"] for i in health["indicators"] if i["status"] == "unknown"}
+        assert indicators <= unknown
+
+
 def test_missing_issue_form_and_workflow_are_named(
     healthy: Fake, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -310,6 +344,7 @@ def test_files_that_cannot_be_listed_are_unknown(
 
     for name in ("readme", "agent_instructions", "issue_templates", "ci_workflows", "docs_index"):
         assert result.status(name) == "unknown", name
+    assert result.code == EXIT_FAILED
 
 
 @pytest.mark.parametrize(

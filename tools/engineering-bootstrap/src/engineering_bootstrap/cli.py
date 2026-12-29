@@ -3,9 +3,9 @@
 Every command runs as a dry run unless ``--apply`` is given. Exit codes:
 
 - ``0``: the run succeeded.
-- ``1``: a change failed, ``audit`` found drift or a security violation, the configuration is
-  invalid, no token is available, or ``apply-rulesets`` found an unprotected repository without
-  ``--allow-unprotected``.
+- ``1``: a change failed, ``audit`` found drift or a security violation or could not check
+  everything, the configuration is invalid, no token is available, or ``apply-rulesets`` found an
+  unprotected repository without ``--allow-unprotected``.
 - ``2``: invalid usage or an unconfirmed prune.
 
 ``init`` refuses to run against a template repository with exit code ``1``, and so does
@@ -443,12 +443,16 @@ def _audit(
             print(f"invalid configuration: {exc}", file=sys.stderr)
             return EXIT_FAILED
         health = evaluate_health(client, args.repo, config, changes)
+    if health.unchecked:
+        # On stderr, because the JSON report does not tell these from indicators unknown by design.
+        print(f"could not check: {', '.join(health.unchecked)}", file=sys.stderr)
     return Report(
         command=args.command,
         mode="dry-run",
         target=args.repo,
         changes=changes,
         health=health.to_dict(),
+        unchecked=health.unchecked,
     )
 
 

@@ -273,7 +273,14 @@ def _audit_repository(
         # One unexpected repository must not lose the results of all others.
         logger.exception("audit of %s failed", name)
         return failed(f"unexpected {type(exc).__name__}: {exc}")
-    report = Report("audit", "dry-run", name, changes, health=health.to_dict())
+    report = Report(
+        "audit",
+        "dry-run",
+        name,
+        changes,
+        health=health.to_dict(),
+        unchecked=health.unchecked,
+    )
     error = f"could not check: {', '.join(health.unchecked)}" if health.unchecked else ""
     return RepositoryAudit(name, visibility, archived, source, version, report, error)
 
