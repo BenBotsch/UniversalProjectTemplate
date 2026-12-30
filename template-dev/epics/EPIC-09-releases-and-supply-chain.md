@@ -31,8 +31,8 @@ Traceable, verified, reproducible releases with changelog, SemVer, protected rel
 
 | ID | Title | Phase | Priority | Depends on | Status |
 |---|---|---|---|---|---|
-| [FEAT-039](../features/FEAT-039-release-notes-and-changelog.md) | Configure Release Notes Categories and Changelog Process | 4 | high | 008, 012 | active |
-| [FEAT-040](../features/FEAT-040-semver-automation.md) | Automate Semantic Version and Changelog Proposals | 4 | medium | 019, 039 | planned |
+| [FEAT-039](../features/FEAT-039-release-notes-and-changelog.md) | Configure Release Notes Categories and Changelog Process | 4 | high | 008, 012 | implemented |
+| [FEAT-040](../features/FEAT-040-semver-automation.md) | Automate Semantic Version and Changelog Proposals | 4 | medium | 019, 039 | active |
 | [FEAT-041](../features/FEAT-041-protected-release-workflow.md) | Add Protected Release Workflow with Environment Approval | 4 | high | 017, 020, 040 | planned |
 | [FEAT-042](../features/FEAT-042-sbom-attestations-checksums.md) | Generate SBOM, Checksums and Build Attestations | 4 | medium | 041 | planned |
 | [FEAT-043](../features/FEAT-043-extended-security-scanning.md) | Add CodeQL, Dependency Review and OpenSSF Scorecard | 4 | medium | 017 | planned |
@@ -44,7 +44,7 @@ Traceable, verified, reproducible releases with changelog, SemVer, protected rel
 - Security features unavailable on private Free repositories (`DEC-07`)
 - Release credentials exposed to untrusted runs
 - External feature dependencies: `FEAT-008`, `FEAT-012`, `FEAT-017`, `FEAT-019`, `FEAT-020`
-- Blocking decisions: `DEC-06`, `DEC-07` (see [open-decisions.md](../open-decisions.md))
+- Blocking decisions: `DEC-07` (see [open-decisions.md](../open-decisions.md))
 
 ## Success Criteria
 

@@ -1,8 +1,9 @@
 """Check the headings of CHANGELOG.md against Keep a Changelog.
 
-The file needs one ``## [Unreleased]`` section, and every other second-level heading must be a
-release such as ``## [1.2.3] - 2026-01-31``, optionally followed by ``[YANKED]``. Fenced code
-blocks are ignored.
+The file needs one ``## [Unreleased]`` section, above or below all releases. Every other second-level
+heading must be a release such as ``## [1.2.3] - 2026-01-31``, optionally followed by ``[YANKED]``, or
+the form that release-please writes: ``## [1.2.3](url) (2026-01-31)`` or ``## 1.2.3 (2026-01-31)``.
+Fenced code blocks are ignored.
 
 Usage: python -I scripts/ci/check_changelog.py [path]   (default: CHANGELOG.md)
 Exit codes: 0 valid, 1 invalid or unreadable file.
@@ -24,8 +25,11 @@ VERSION = (
     rf"(?:-{PRERELEASE_PART}(?:\.{PRERELEASE_PART})*)?"
     r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
 )
-RELEASE = re.compile(
-    rf"^## \[(?P<version>{VERSION})\] - (?P<date>\d{{4}}-\d{{2}}-\d{{2}})( \[YANKED\])?$"
+DATE = r"(?P<date>\d{4}-\d{2}-\d{2})"
+RELEASES = (
+    re.compile(rf"^## \[(?P<version>{VERSION})\] - {DATE}( \[YANKED\])?$"),
+    re.compile(rf"^## \[(?P<version>{VERSION})\]\([^)\s]+\) \({DATE}\)$"),
+    re.compile(rf"^## (?P<version>{VERSION}) \({DATE}\)$"),
 )
 # Any line that Markdown reads as a second-level heading.
 HEADING = re.compile(r"^ {0,3}##(?!#)(\s|$)")
@@ -45,6 +49,7 @@ def check_text(text: str) -> list[str]:
     errors: list[str] = []
     versions: set[str] = set()
     unreleased = 0
+    above_unreleased = 0
     fence = ""
     for number, raw in enumerate(text.splitlines(), start=1):
         line = raw.rstrip()
@@ -61,10 +66,9 @@ def check_text(text: str) -> list[str]:
             continue
         if line == UNRELEASED:
             unreleased += 1
-            if versions:
-                errors.append(f"line {number}: '{UNRELEASED}' must be above all releases")
+            above_unreleased = len(versions)
             continue
-        release = RELEASE.match(line)
+        release = next((m for pattern in RELEASES if (m := pattern.match(line))), None)
         if not release:
             errors.append(f"line {number}: malformed heading {line!r}")
             continue
@@ -80,6 +84,8 @@ def check_text(text: str) -> list[str]:
         errors.append("a fenced code block is not closed")
     if unreleased != 1:
         errors.append(f"expected one '{UNRELEASED}' section, found {unreleased}")
+    elif 0 < above_unreleased < len(versions):
+        errors.append(f"'{UNRELEASED}' must not be between two releases")
     return errors
 
 

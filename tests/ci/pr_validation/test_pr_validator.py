@@ -228,6 +228,20 @@ def test_dependabot_pull_request_skips_branch_issue_and_section_checks() -> None
     assert validator.check_pull_request(pr, RULES, TEMPLATE) == []
 
 
+def test_release_please_pull_request_passes_only_for_a_configured_app() -> None:
+    pr = validator.PullRequest(
+        title="chore(main): release 0.2.1",
+        body="Release notes",
+        head_ref="release-please--branches--main",
+        base_ref="main",
+        author="release-app[bot]",
+    )
+    configured = replace(RULES, automation_authors=("release-app[bot]",))
+
+    assert validator.check_pull_request(pr, configured, TEMPLATE) == []
+    assert "branch-name" in rules_of(validator.check_pull_request(pr, RULES, TEMPLATE))
+
+
 def test_automation_author_title_is_still_checked() -> None:
     pr = make_pr(author="dependabot[bot]", title="Bump actions/checkout", body="")
     assert rules_of(validator.check_pull_request(pr, RULES, TEMPLATE)) == ["title"]

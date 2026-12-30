@@ -223,6 +223,16 @@ def test_absolute_url_to_other_origin_is_refused() -> None:
     assert recorder.requests == []
 
 
+@pytest.mark.parametrize("path", ["/repos/o/r/../../../user", "/repos/o/./r", "/repos/o/r/.."])
+def test_paths_with_dot_segments_are_refused(path: str) -> None:
+    recorder = Recorder()
+    client, _ = make_client(recorder)
+
+    with pytest.raises(GitHubError, match="dot segments"):
+        client.get_json(path)
+    assert recorder.requests == []
+
+
 def test_redirects_are_not_followed() -> None:
     redirect = httpx.Response(302, headers={"location": "https://example.com/"})
     client, _ = make_client(Recorder(redirect))

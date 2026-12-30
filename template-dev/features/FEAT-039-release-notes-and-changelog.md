@@ -3,7 +3,7 @@ id: "FEAT-039"
 title: "Configure Release Notes Categories and Changelog Process"
 epic: "EPIC-09"
 phase: 4
-status: "active"
+status: "implemented"
 priority: "high"
 effort: "s"
 target_repo: "universal-project-template"
@@ -13,7 +13,7 @@ blocked_by_decisions: []
 agent_ready: true
 related_issues: ["#68"]
 created_at: "2026-11-10"
-updated_at: "2026-12-24"
+updated_at: "2026-12-29"
 ---
 
 # FEAT-039: Configure Release Notes Categories and Changelog Process
@@ -61,7 +61,7 @@ special meaning of `0.y.z`.
 
 ## Acceptance Criteria
 
-- [ ] Release notes can be categorized via labels (§17.4).
+- [x] Release notes can be categorized via labels (§17.4).
 - [x] `CHANGELOG.md` follows Keep a Changelog and is checked in CI.
 
 ## Verification
@@ -69,14 +69,22 @@ special meaning of `0.y.z`.
 ```text
 python -I scripts/ci/check_changelog.py
 python -I scripts/ci/check_labels.py
-# GitHub: draft a release, "Generate release notes" shows the categories.
+# Preview without creating a release or a draft:
+gh api repos/<owner>/<repo>/releases/generate-notes -f tag_name=v0.2.1 -f target_commitish=main -f previous_tag_name=v0.1.0 --jq .body
 ```
 
 ## Implementation Notes
 
 - `check_labels.py` did not read `release.yml` before; it does now, and
   `tests/ci/test_check_labels.py` runs that check in CI.
-- Open: the first acceptance criterion needs a draft release on GitHub after the file is on `main`.
+- The changelog check also accepts the headings that release-please writes (`FEAT-040`). In the
+  template, `## [Unreleased]` stands below the releases, so that `init` keeps only that heading.
+- Preview on 2026-12-29 with the command above: #58 (`type:feature`) is listed under Features, #63
+  (`type:bug`) under Bug Fixes, #61 (`type:documentation`) under Documentation, and #55
+  (`skip-changelog`) is left out. Breaking Changes, Security, Performance and Improvements were not
+  shown, because no pull request in that range has their labels.
+- Pull requests without a `type:*` or `impact:*` label are listed under Other Changes. Most older ones
+  have none.
 
 ## Agent Notes
 

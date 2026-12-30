@@ -3,7 +3,7 @@ id: "FEAT-051"
 title: "Audit All Repositories of an Owner"
 epic: "EPIC-11"
 phase: 5
-status: "planned"
+status: "implemented"
 priority: "medium"
 effort: "m"
 target_repo: "engineering-bootstrap"
@@ -13,7 +13,7 @@ blocked_by_decisions: []
 agent_ready: true
 related_issues: []
 created_at: "2026-11-10"
-updated_at: "2026-11-10"
+updated_at: "2026-12-29"
 ---
 
 # FEAT-051: Audit All Repositories of an Owner
@@ -54,12 +54,12 @@ dashboard connection. §15.4 health score per repository.
 
 ## Tasks
 
-- [ ] **T1:** Discovery and aggregation.
-- [ ] **T2:** Report schema and tests.
+- [x] **T1:** Discovery and aggregation.
+- [x] **T2:** Report schema and tests.
 
 ## Acceptance Criteria
 
-- [ ] An owner with three test repos yields one report with three entries and correct scores.
+- [x] An owner with three test repos yields one report with three entries and correct scores.
 
 ## Verification
 
@@ -67,6 +67,26 @@ dashboard connection. §15.4 health score per repository.
 python -m pytest tools/engineering-bootstrap/tests/commands/test_audit_owner.py
 project-bootstrap audit --owner <test-owner> --format json
 ```
+
+## Implementation Notes
+
+- **Layout:** the tool has no `commands/` package. The code is in
+  `src/engineering_bootstrap/audit_owner.py`, the schema in
+  `src/engineering_bootstrap/schemas/audit-report-1.0.schema.json` and the tests are in
+  `tests/test_audit_owner.py`.
+- Discovery uses `template.source` in `.project/project.yml` of the default branch, not a topic.
+  GitHub templates are excluded like archived repositories.
+- Each repository is compared with its own configuration. The schemas come from the local
+  checkout, because a schema of an audited repository is untrusted input for the validator.
+- A repository whose checks were interrupted by an API error is `failed`, not `passed`. YAML aliases
+  and paths with dot segments are refused, because the audited configuration is untrusted input.
+- With `--include-all`, repositories without a configuration are listed as `unconfigured` and do
+  not affect the exit code; there is nothing to compare them with.
+- The acceptance criterion is covered by a test with a mocked owner of three repositories, whose
+  scores equal those of the single audits.
+- Live runs on 2026-12-29 against the account of the maintainer (19 repositories, read-only): the
+  template passed with 100 points under `--include-all`, and `upt-smoke-python` was recorded as
+  failed, because its `bootstrap.yml` is older than schema 1.1.
 
 ## Agent Notes
 

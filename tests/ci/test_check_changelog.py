@@ -61,6 +61,8 @@ def test_missing_unreleased_section_fails() -> None:
         ("## [v0.3.0] - 2026-03-01", "malformed heading"),
         ("## [0.3] - 2026-03-01", "malformed heading"),
         ("## [0.3.0]", "malformed heading"),
+        ("## 0.3.0 2026-03-01", "malformed heading"),
+        ("## 0.3.0 (2026-02-30)", "is not a date"),
         (" ## 0.3.0", "malformed heading"),
         ("##\t0.3.0", "malformed heading"),
         ("## [0.3.0-01] - 2026-03-01", "malformed heading"),
@@ -76,10 +78,28 @@ def test_bad_version_heading_fails(heading: str, message: str) -> None:
     assert message in errors[0]
 
 
-def test_unreleased_below_a_release_fails() -> None:
-    errors = check_changelog.check_text("## [0.1.0] - 2026-01-01\n## [Unreleased]\n")
+def test_release_please_headings_above_unreleased_pass() -> None:
+    text = (
+        "## [0.3.0](https://example.invalid/compare/v0.2.0...v0.3.0) (2026-03-01)\n"
+        "## 0.2.0 (2026-02-01)\n## [0.1.0] - 2026-01-01\n## [Unreleased]\n"
+    )
 
-    assert errors == ["line 2: '## [Unreleased]' must be above all releases"]
+    assert check_changelog.check_text(text) == []
+
+
+def test_version_in_both_heading_forms_fails() -> None:
+    errors = check_changelog.check_text(f"{VALID}\n## 0.2.0 (2026-03-01)\n")
+
+    assert len(errors) == 1
+    assert "listed twice" in errors[0]
+
+
+def test_unreleased_between_two_releases_fails() -> None:
+    errors = check_changelog.check_text(
+        "## [0.2.0] - 2026-02-01\n## [Unreleased]\n## [0.1.0] - 2026-01-01\n"
+    )
+
+    assert errors == ["'## [Unreleased]' must not be between two releases"]
 
 
 def test_unclosed_code_block_fails() -> None:

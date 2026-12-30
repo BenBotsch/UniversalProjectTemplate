@@ -81,10 +81,15 @@ jobs:
         run: python -I -m pytest
       - name: "Lint"
         if: steps.presence.outputs.present == 'true'
-        run: ruff check --output-format=github .
+        run: ruff check --output-format=github . ../../dashboard
       - name: "Check formatting"
         if: steps.presence.outputs.present == 'true'
-        run: ruff format --check .
+        run: ruff format --check . ../../dashboard
+      # The exporter of the dashboard uses the tool and is template-only as well.
+      - name: "Test the dashboard exporter"
+        if: steps.presence.outputs.present == 'true'
+        working-directory: "."
+        run: python -I -m pytest dashboard/exporter
 
   # The workspace-relative form ./ is used for reusable workflows because actionlint does not
   # accept the self-repository form $/ yet; switch when it does.

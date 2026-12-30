@@ -11,6 +11,7 @@ of the template; this module checks what the tool needs before it plans changes.
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -87,13 +88,17 @@ def _read_yaml(path: Path) -> tuple[Any, list[Problem]]:
         return None, [Problem(path.name, ROOT_PATH, "file not found")]
     except OSError as exc:
         return None, [Problem(path.name, ROOT_PATH, f"cannot read file: {exc.strerror}")]
+    return _parse_yaml(path.name, text)
+
+
+def _parse_yaml(file: str, text: str) -> tuple[Any, list[Problem]]:
     try:
         return yaml.safe_load(text), []
     except yaml.YAMLError as exc:
         mark = getattr(exc, "problem_mark", None)
         where = f"line {mark.line + 1}" if mark is not None else ROOT_PATH
         reason = getattr(exc, "problem", None) or str(exc)
-        return None, [Problem(path.name, where, f"invalid YAML syntax: {reason}")]
+        return None, [Problem(file, where, f"invalid YAML syntax: {reason}")]
 
 
 def _validate_schema(name: str, data: Any, schema_dir: Path) -> list[Problem]:
@@ -164,3 +169,38 @@ def load_config(directory: Path) -> ProjectConfig:
     if all_problems:
         raise ConfigError(all_problems)
     return ProjectConfig(directory=directory, files=data)
+
+
+def _has_alias(text: str) -> bool:
+    return any(isinstance(event, yaml.AliasEvent) for event in yaml.parse(text, yaml.SafeLoader))
+
+
+def parse_config(texts: Mapping[str, str], schema_dir: Path) -> ProjectConfig:
+    """Validate configuration files that were not read from a local checkout.
+
+    Args:
+        texts: Content per configuration name; a missing name is a missing file. YAML aliases are
+            refused, because nested ones let a tiny file expand to gigabytes in an error message.
+        schema_dir: Trusted directory of the schemas. Schemas that come with the files are not
+            used, because a schema can make the validator run expensive patterns or fetch URLs.
+
+    Returns:
+        The validated configuration; its ``directory`` is the parent of ``schema_dir``.
+
+    Raises:
+        ConfigError: If a file is missing or does not match its schema.
+    """
+    data: dict[str, Any] = {}
+    problems: list[Problem] = []
+    for name in CONFIG_NAMES:
+        if name not in texts:
+            problems.append(Problem(f"{name}.yml", ROOT_PATH, "file not found"))
+            continue
+        content, parse_problems = _parse_yaml(f"{name}.yml", texts[name])
+        if not parse_problems and _has_alias(texts[name]):
+            parse_problems = [Problem(f"{name}.yml", ROOT_PATH, "YAML aliases are not supported")]
+        problems += parse_problems or _validate_schema(name, content, schema_dir)
+        data[name] = content
+    if problems:
+        raise ConfigError(problems)
+    return ProjectConfig(directory=schema_dir.parent, files=data)

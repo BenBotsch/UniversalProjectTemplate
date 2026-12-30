@@ -3,6 +3,8 @@
 `project-bootstrap audit --repo OWNER/NAME` judges a repository with a score from 0 to 100 and
 lists security violations separately. The audit only reads. It takes the configuration from the
 local `.project/` directory and reads files from the default branch of the repository.
+`project-bootstrap audit --owner OWNER` does the same for every repository of an owner, each with its
+own configuration.
 
 ## Indicators
 
@@ -25,6 +27,10 @@ answer; the indicator is then left out of the score.
 
 Indicators that need files are also `unknown` when GitHub cannot list the files of the default
 branch, for example in an empty repository.
+
+An indicator can also be `unknown` because a request to GitHub failed or GitHub truncated the file
+list. The audit is then incomplete and exits with `1`, even if everything else passes. The detail of
+the indicator gives the reason.
 
 A successful check run does not show that tests were executed, so `tests` never passes. Verify test
 execution in the workflow logs or in the coverage report.

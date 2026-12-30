@@ -16,7 +16,7 @@ record a decision themselves. Once decided, record it as an ADR under `docs/arch
 | DEC-03 | Is GitHub Projects a mandatory planning standard? | FEAT-010 | Optional, provisioned when `bootstrap.yml` enables it | open |
 | DEC-04 | Are native GitHub Issue Types synchronized in addition to `type:*` labels? | non-blocking (FEAT-018, FEAT-028) | Labels are authoritative; native types optional later | open |
 | DEC-05 | How are `priority:*` and `status:*` set initially on issue creation? | non-blocking (FEAT-007, FEAT-018) | Forms set `status:triage`; `priority:*` is required only from `status:ready` on | open |
-| DEC-06 | Which release automation produces SemVer and changelog? | FEAT-040 | Evaluate release-please vs. a tested in-house script; decision after `FEAT-039` | open |
+| DEC-06 | Which release automation produces SemVer and changelog? | FEAT-040 | Evaluate release-please vs. a tested in-house script; decision after `FEAT-039` | decided 2026-12-21: release-please, [ADR-0007](../docs/architecture/adr/0007-release-please.md) |
 | DEC-07 | Which security checks are available for private GitHub Free repositories? | FEAT-043 | Gitleaks + Dependabot always; CodeQL/secret scanning only where the plan allows; report gaps | open |
 | DEC-08 | Extract reusable CI workflows early or after the first projects? | FEAT-038 | After two real projects use the same profile | open |
 | DEC-09 | Does bootstrap and dashboard run permanently without an external server? | FEAT-053 | Yes for bootstrap (local CLI); dashboard reads exported data first | open |

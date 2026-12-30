@@ -1,19 +1,38 @@
 <!-- template-only:start -->
 <h1 align="center">Universal Project Template</h1>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="template-dev/readme/banner-dark.svg">
-    <img src="template-dev/readme/banner.svg" alt="The five steps of the template: create, initialize, choose a profile, protect the branches and audit the repository.">
-  </picture>
-</p>
+<div align="center">
 
-A language-agnostic starting point for projects that people and coding agents develop together.
-It brings the rules, the checks and the tool that sets up a new GitHub repository.
+**One starting point for projects that people and coding agents develop together.**
+
+[![CI](https://github.com/BenBotsch/UniversalProjectTemplate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BenBotsch/UniversalProjectTemplate/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/tag/BenBotsch/UniversalProjectTemplate?label=release&sort=semver)](https://github.com/BenBotsch/UniversalProjectTemplate/releases)
+![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776ab?logo=python&logoColor=white)
+![Language: any](https://img.shields.io/badge/language-any-6f42c1)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+[Documentation](docs/INDEX.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) ·
+[Portfolio](https://portfolio.bennybotsch.workers.dev/en/)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="template-dev/readme/banner-dark.svg">
+  <img src="template-dev/readme/banner.svg" alt="The five steps of the template: create, initialize, choose a profile, protect the branches and audit the repository.">
+</picture>
+
+</div>
+
+A language-agnostic starting point for new GitHub repositories. It brings the rules, the checks and
+the tool that sets the repository up.
 
 To keep the rules of several coding agents in sync, see
 [AgenticEngineeringTemplate](https://github.com/BenBotsch/AgenticEngineeringTemplate).
-More of my projects are on [my portfolio](https://portfolio.bennybotsch.workers.dev/en/).
+
+## Contents of This Template
+
+- [What You Get](#what-you-get)
+- [How the Template Works](#how-the-template-works)
+- [Using This Template](#using-this-template)
+- [The README of your project](#contents), from there to the end of the page
 
 ## What You Get
 
@@ -27,7 +46,7 @@ More of my projects are on [my portfolio](https://portfolio.bennybotsch.workers.
   reports later how a repository differs from its configuration.
 - **No prescribed language.** Technology profiles add the files for a concrete stack.
 
-## How It Works
+## How the Template Works
 
 ```mermaid
 flowchart LR
@@ -40,6 +59,9 @@ flowchart LR
     stack --> gate[quality-gate]
     config --> gate
 ```
+
+`init` turns the copy into your project, a profile adds the files of its stack, and `quality-gate`
+checks every change from then on.
 
 ## Using This Template
 
@@ -65,23 +87,46 @@ Everything below is the README that your project starts with.
 
 <h1 align="center">PROJECT_NAME</h1>
 
-<p align="center">PROJECT_DESCRIPTION</p>
+<div align="center">
 
-<p align="center">
-  <img src="https://github.com/OWNER/REPOSITORY/actions/workflows/ci.yml/badge.svg?branch=develop" alt="Status of the checks on develop">
-</p>
+PROJECT_DESCRIPTION
 
-[Features](#features) · [Architecture](#architecture) · [Quick Start](#quick-start) ·
-[Development](#development) · [Documentation](#documentation) · [License](#license)
+![CI](https://github.com/OWNER/REPOSITORY/actions/workflows/ci.yml/badge.svg?branch=develop)
 
-Describe in two or three sentences which problem the project solves and for whom. Add one image
-that shows the result, with a light and a dark version.
+</div>
 
-## Features
+Describe in two or three sentences which problem the project solves and for whom. Add badges for
+the main dependencies, the release and the license to the header, and a logo or banner with a light
+and a dark version.
 
-Describe the main capabilities of the project.
+## Contents
 
-## Architecture
+- [Overview](#overview)
+- [How It Works](#how-it-works)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Results](#results)
+- [Limits](#limits)
+- [Project Layout](#project-layout)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Roadmap](#roadmap)
+- [License](#license)
+
+## Overview
+
+Describe the main capabilities of the project, with one image that shows the result.
+
+### Supported Platforms
+
+List the operating systems, runtimes or devices the project supports.
+
+### Technology Stack
+
+List languages, frameworks and package managers. Keep this list consistent with
+`technology` in [.project/project.yml](.project/project.yml).
+
+## How It Works
 
 Show the main components and how data flows between them, and link to the architecture section of
 the [documentation index](docs/INDEX.md#architecture).
@@ -91,36 +136,28 @@ flowchart LR
     input[Input] --> core[Core logic] --> output[Output]
 ```
 
-## Supported Platforms
+## Installation
 
-List the operating systems, runtimes or devices the project supports.
+Show the commands from a fresh clone to a working setup.
 
-## Technology Stack
-
-List languages, frameworks and package managers. Keep this list consistent with
-`technology` in [.project/project.yml](.project/project.yml).
-
-## Requirements
+### Requirements
 
 List the tools and versions needed to build and run the project.
 
-## Quick Start
+## Usage
 
-Show the shortest path from a fresh clone to a running result.
+Show the shortest path to a running result, then the most common tasks with their commands and
+output.
 
-## Development
+## Results
 
-Local setup, branches, commits and pull requests are described in [CONTRIBUTING.md](CONTRIBUTING.md).
+Show what the project achieves, with figures or tables, and say how each number was measured.
 
-## Tests and Quality
+## Limits
 
-Every change runs through the quality gates defined in
-[.project/quality-gates.yml](.project/quality-gates.yml). A required check that was skipped or is
-not implemented counts as failed. The `quality-gate` job is the single required check; see the
-[Quality Model](docs/governance/quality-model.md). The commands for local checks are listed in
-[CONTRIBUTING.md](CONTRIBUTING.md#tests-and-checks).
+Say what the project does not do and what the results do not show.
 
-## Project Structure
+## Project Layout
 
 | Path | Purpose |
 |---|---|
@@ -137,6 +174,23 @@ not implemented counts as failed. The `quality-gate` job is the single required 
 The template prescribes no programming language and no source layout. Language-specific files
 such as `pyproject.toml`, `CMakeLists.txt` or `package.json` come from technology profiles.
 
+## Development
+
+Local setup, branches, commits and pull requests are described in [CONTRIBUTING.md](CONTRIBUTING.md). Read it
+before you open an issue or a pull request. For questions, see [SUPPORT.md](SUPPORT.md).
+
+### Tests and Quality
+
+Every change runs through the quality gates defined in
+[.project/quality-gates.yml](.project/quality-gates.yml). A required check that was skipped or is
+not implemented counts as failed. The `quality-gate` job is the single required check; see the
+[Quality Model](docs/governance/quality-model.md). The commands for local checks are listed in
+[CONTRIBUTING.md](CONTRIBUTING.md#tests-and-checks).
+
+### Security
+
+Do not report vulnerabilities in public issues. Follow [SECURITY.md](SECURITY.md).
+
 ## Documentation
 
 Start at [docs/INDEX.md](docs/INDEX.md). Rules for contributors and coding agents are in
@@ -146,15 +200,6 @@ Start at [docs/INDEX.md](docs/INDEX.md). Rules for contributors and coding agent
 
 Planning happens in the GitHub Issues and milestones of
 [OWNER/REPOSITORY](https://github.com/OWNER/REPOSITORY/issues).
-
-## Contributing
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open an issue or a pull request. For questions,
-see [SUPPORT.md](SUPPORT.md).
-
-## Security
-
-Do not report vulnerabilities in public issues. Follow [SECURITY.md](SECURITY.md).
 
 ## License
 

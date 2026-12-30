@@ -13,7 +13,7 @@ blocked_by_decisions: []
 agent_ready: true
 related_issues: []
 created_at: "2026-11-10"
-updated_at: "2026-11-10"
+updated_at: "2026-12-21"
 ---
 
 # FEAT-041: Add Protected Release Workflow with Environment Approval
@@ -74,6 +74,13 @@ environments and tags.
 python -I -m pytest tests/release/test_verify_release.py
 actionlint .github/workflows/release.yml
 ```
+
+## Implementation Notes
+
+- Tag and GitHub release are created by release-please (`FEAT-040`,
+  [ADR-0007](../../docs/architecture/adr/0007-release-please.md)); building and publishing
+  artifacts remains open. `.github/release.yml` configures release notes and is not the workflow
+  named here.
 
 ## Agent Notes
 

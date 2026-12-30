@@ -49,6 +49,7 @@ what the task needs:
 - [ADR-0004: Squash into develop, Merge Commits into main](architecture/adr/0004-merge-policy.md)
 - [ADR-0005: Squash Hotfixes into main](architecture/adr/0005-squash-hotfixes.md)
 - [ADR-0006: Apply Technology Profiles as Anchored Blocks and Own Files](architecture/adr/0006-technology-profiles.md)
+- [ADR-0007: Release the Template with release-please](architecture/adr/0007-release-please.md)
 - [ADR-0008: Work Directly on develop](architecture/adr/0008-direct-work-on-develop.md)
 
 ## Features

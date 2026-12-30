@@ -150,8 +150,56 @@ allows only final releases; using release-candidate tags requires extending it f
   `## [X.Y.Z] - YYYY-MM-DD` and leaves an empty `Unreleased` section above it.
 - During `0.x` the version follows the rules in [Semantic Versioning](#semantic-versioning):
   features and fixes raise the patch version, breaking changes the minor version.
-- The job `changelog-check` fails if the `Unreleased` section is missing or a version heading is
-  malformed (`python -I scripts/ci/check_changelog.py`).
+- The job `changelog-check` fails if the `Unreleased` section is missing or stands between two
+  releases, or if a version heading is malformed (`python -I scripts/ci/check_changelog.py`).
+
+<!-- template-only:start -->
+## Release Automation
+
+The template repository releases itself with
+[release-please](https://github.com/googleapis/release-please)
+([ADR-0007](../architecture/adr/0007-release-please.md)). Derived projects do not inherit the
+workflow, its configuration or the releases of the template.
+
+1. A pull request from `develop` into `main` is merged with a merge commit. Give it a title of the
+   type `chore`, so that it adds no changelog entry of its own.
+2. `.github/workflows/release-please.yml` opens or updates a pull request into `main` with the
+   next version, the changelog entries and the version in `.project/project.yml` and in the
+   bootstrap tool. It derives both from the Conventional Commits since the last release.
+3. A maintainer reviews that pull request and merges it with a merge commit. Nothing is released
+   before this merge.
+   For the first release, the maintainer first moves the hand-written entries below `Unreleased` in
+   `CHANGELOG.md` into the new version section, on the branch of the pull request. A later push to
+   `main` can overwrite that edit, so merge directly afterwards.
+4. The same workflow then creates the tag `vX.Y.Z` and the GitHub release. Its notes come from the
+   description of the release pull request, that is from the commits, and not from the labels in
+   `.github/release.yml`. After the first release, the maintainer adds the hand-written entries to the
+   notes of the GitHub release as well.
+5. [Synchronize `main` into `develop`](#synchronizing-main-into-develop).
+
+Versions follow the rules above, including `0.x`. This replaces the first two rules under
+[Changelog](#changelog): apart from the first release, do not edit the version or the changelog by
+hand. To change a release pull request, change the commits or add a `Release-As: X.Y.Z` footer to
+a commit. The configuration is in `release-please-config.json`, the current version in
+`.release-please-manifest.json`. Release candidates are not produced.
+
+### Setup
+
+The workflow job is skipped until the repository variable `RELEASE_APP_CLIENT_ID` is set. A pull
+request opened with the built-in workflow token starts no checks, so a GitHub App is needed:
+
+1. Create a GitHub App with the repository permissions *Contents*, *Issues* and *Pull requests*
+   set to *Read and write*, without a webhook, and install it on this repository only.
+2. Add `<app-name>[bot]` to `pull_requests.automation_authors` in `.project/workflow.yml` and bring
+   the change to `main`. Without it, `quality-gate` rejects the release pull request because of its
+   branch name and the missing issue. Derived projects inherit the entry; it has no effect there,
+   because the app is installed on this repository only.
+3. Update the Actions allow-list with `project-bootstrap configure-repo`.
+4. Create the environment `release`, restrict its deployment branches to `main` and add the
+   private key of the app as its secret `RELEASE_APP_PRIVATE_KEY`.
+5. Set the repository variable `RELEASE_APP_CLIENT_ID` to the client ID of the app. This comes last,
+   because it activates the workflow.
+<!-- template-only:end -->
 
 ## Release Criteria
 

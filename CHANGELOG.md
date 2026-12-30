@@ -6,27 +6,13 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html). Release tags
 use the scheme `vX.Y.Z`.
 
-## [Unreleased]
-
 <!-- template-only:start -->
-### Added
-
-- Release notes are grouped by labels (`.github/release.yml`), and the job `changelog-check`
-  checks the headings of this file.
-- Live end-to-end suite of the bootstrap flow against a public and a private test repository,
-  started by hand with the workflow `bootstrap-e2e.yml`.
-- `protection.direct_push_to_development` in `bootstrap.yml` lets work reach the development branch
-  without a pull request. `apply-rulesets` then protects the branch only against deletion and force
-  pushes.
-- `AGENTS.md` requires a review agent after every implementation and forbids `Co-Authored-By`
-  trailers of coding agents.
-- The documentation policy describes one README structure for all projects, and the README follows it.
-
-### Changed
-
-- Regular work is committed directly to `develop`; work branches are the exception.
-- `bootstrap.yml` uses `schema_version` 1.5. Older versions are still valid and keep pull requests
-  required on the development branch. See the migration note in `.project/README.md`.
+<!--
+release-please writes each new release above the newest version below; do not add entries by hand.
+The "Unreleased" heading stays under this block, because a derived project keeps only that part.
+The lint rules are off because generated entries use other list markers and blank lines.
+-->
+<!-- markdownlint-disable MD004 MD012 -->
 
 ## [0.2.0] - 2026-12-21
 
@@ -66,9 +52,7 @@ Adds the repository audit with a health score.
 - Rulesets may be unavailable for private repositories on GitHub Free.
 - CodeQL is not configured.
 - Python tool dependencies are pinned without hashes.
-<!-- template-only:end -->
 
-<!-- template-only:start -->
 ## [0.1.0] - 2026-12-21
 
 First release of the template.
@@ -111,4 +95,34 @@ First release of the template.
 - Rulesets may be unavailable for private repositories on GitHub Free.
 - CodeQL is not configured.
 - Python tool dependencies are pinned without hashes.
+
+<!-- markdownlint-enable MD004 MD012 -->
+<!-- template-only:end -->
+
+## [Unreleased]
+
+<!-- template-only:start -->
+<!--
+Written by hand before release-please was introduced. Move these entries into the first release
+pull request; see "Release Automation" in docs/governance/branching-and-releases.md.
+-->
+
+### Added
+
+- Release notes are grouped by labels (`.github/release.yml`), and the job `changelog-check`
+  checks the headings of this file.
+- Live end-to-end suite of the bootstrap flow against a public and a private test repository,
+  started by hand with the workflow `bootstrap-e2e.yml`.
+- `protection.direct_push_to_development` in `bootstrap.yml` lets work reach the development branch
+  without a pull request. `apply-rulesets` then protects the branch only against deletion and force
+  pushes.
+- `AGENTS.md` requires a review agent after every implementation and forbids `Co-Authored-By`
+  trailers of coding agents.
+- The documentation policy describes one README structure for all projects, and the README follows it.
+
+### Changed
+
+- Regular work is committed directly to `develop`; work branches are the exception.
+- `bootstrap.yml` uses `schema_version` 1.5. Older versions are still valid and keep pull requests
+  required on the development branch. See the migration note in `.project/README.md`.
 <!-- template-only:end -->

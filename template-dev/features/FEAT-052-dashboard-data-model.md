@@ -3,7 +3,7 @@ id: "FEAT-052"
 title: "Define Dashboard Data Model and Export"
 epic: "EPIC-11"
 phase: 5
-status: "planned"
+status: "implemented"
 priority: "medium"
 effort: "m"
 target_repo: "dashboard"
@@ -13,7 +13,7 @@ blocked_by_decisions: []
 agent_ready: true
 related_issues: []
 created_at: "2026-11-10"
-updated_at: "2026-11-10"
+updated_at: "2026-12-29"
 ---
 
 # FEAT-052: Define Dashboard Data Model and Export
@@ -55,18 +55,30 @@ score.
 
 ## Tasks
 
-- [ ] **T1:** Schema and samples.
-- [ ] **T2:** Exporter with tests.
+- [x] **T1:** Schema and samples.
+- [x] **T2:** Exporter with tests.
 
 ## Acceptance Criteria
 
-- [ ] Samples validate against the schema; exporter output for a test owner validates too.
+- [x] Samples validate against the schema; exporter output for a test owner validates too.
 
 ## Verification
 
 ```text
 python -I -m pytest dashboard/exporter
 ```
+
+## Implementation Notes
+
+- Fields name their source in `x-source` of the schema. The table in `dashboard/README.md` repeats
+  it, and a test compares both.
+- A value that could not be read is `null` with a reason code in `unavailable`, never zero.
+- `scripts` stays empty until `FEAT-054` adds a declaration to `workflow.yml`. Agent sessions,
+  approvals and results have no data source before `FEAT-049` and `DEC-10`.
+- A test compares the schema with a fingerprint per `snapshot_version` (R4).
+- Outside the allowed paths: `dashboard/` is listed in `template_only_paths` of
+  `.project/bootstrap.yml`, so derived projects do not inherit it, and the `bootstrap-tool` job in
+  `ci.yml` tests and lints the exporter.
 
 ## Agent Notes
 

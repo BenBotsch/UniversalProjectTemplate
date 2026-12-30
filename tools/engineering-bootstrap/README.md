@@ -11,8 +11,7 @@ projects do not contain it.
 
 The core is in place: configuration loading and validation, the plan and apply engine, the
 GitHub API client and the reports. Implemented commands are `init`, `apply-profile`,
-`validate`, `sync-labels`, `configure-repo`, `apply-rulesets` and `audit --repo`. `audit --owner`
-exits with code `2` and the message "not implemented yet".
+`validate`, `sync-labels`, `configure-repo`, `apply-rulesets` and `audit`.
 
 ## Installation
 
@@ -53,6 +52,7 @@ project-bootstrap sync-labels --repo OWNER/NAME [--dry-run | --apply [--prune [-
 project-bootstrap configure-repo --repo OWNER/NAME [--dry-run | --apply]
 project-bootstrap apply-rulesets --repo OWNER/NAME [--dry-run | --apply] [--allow-unprotected]
 project-bootstrap audit --repo OWNER/NAME
+project-bootstrap audit --owner OWNER [--include-all]
 ```
 
 Options of every command:
@@ -85,12 +85,17 @@ it; in the JSON report these are `changes[].details.drift`, `expected`, `actual`
 `skipped` but still drift. Other `skipped` items are not: features the plan does not offer
 (including `UNPROTECTED` repositories), unmanaged labels and rulesets, and status checks that never
 ran. The exit code is `1` if there is drift, a security violation or something cannot be checked.
+What could not be checked is a `failed` item, or, for secret alerts and files, a health indicator
+named on the error output.
 Reading settings and rulesets needs a token with administration access to the repository.
 
 `audit` also judges the health of the repository: indicators that pass, fail or are unknown, a
 score from 0 to 100, security violations that cap it, and a comparison of the template version
 with the latest release. Indicators, weights and configuration:
 [Health Score](../../docs/governance/health-score.md).
+
+`audit --owner` runs the same audit for all repositories of a user or organization and writes one
+report; see [Audit of an Owner](#audit-of-an-owner).
 
 Options of `sync-labels`:
 
@@ -116,10 +121,10 @@ Options of `init`:
 
 Without `--config`, `init` reads `.project/bootstrap.yml` of the clone given by `--path`.
 
-Exit codes: `0` success, `1` a change failed, `audit` found drift or a security violation, the
-configuration is invalid, no token is available, `apply-rulesets` found an unprotected repository
-or `init` refused the target, `2` invalid usage, an invalid `init` value, an unconfirmed `--prune`
-or a command that is not implemented yet.
+Exit codes: `0` success, `1` a change failed, `audit` found drift or a security violation or could
+not check everything, the configuration is invalid, no token is available, `apply-rulesets` found an
+unprotected repository or `init` refused the target, `2` invalid usage, an invalid `init` value or
+an unconfirmed `--prune`.
 
 Options of `apply-profile`:
 
@@ -263,6 +268,40 @@ administration access to the repository. Resource `rulesets`, one change per rul
 Rules per branch, plan limits and manual steps:
 [Branch Protection](../../docs/governance/branch-protection.md).
 
+## Audit of an Owner
+
+`audit --owner OWNER` audits every repository created from the template and reports them together.
+It only reads.
+
+- **Discovery.** A repository is covered if `.project/project.yml` on its default branch names a
+  `template.source`. Archived repositories, repositories that are templates on GitHub and
+  repositories without this file are listed as excluded with the reason. `--include-all` audits
+  the first two as well and lists the others as `unconfigured`.
+- **Visibility.** Private repositories are listed only for the user the token belongs to and for
+  organizations, as far as the token can see them. If only public repositories were found, the
+  report says so. GitHub hides what a token may not read, so a repository or file outside its
+  access can be missing or appear to have no configuration.
+- **Configuration.** Each repository is compared with its own `.project/` files, not with those of
+  the local checkout. Only the schemas come from the local checkout (`--config`), so run the
+  command in an up-to-date checkout of the template.
+- **Failures.** A repository that cannot be audited completely, for example because of an invalid
+  configuration, a missing permission or a server error, is `failed` with the reason, and the
+  others are still audited. YAML aliases in `.project/` are refused. An indicator that is `unknown`
+  by design, such as unavailable secret scanning, is not a failure; the JSON report lists it.
+- **Rate limits.** Three repositories are read at a time. An audit starts only while at least 200
+  requests of the hourly limit are left; the remaining repositories are `failed` with that reason.
+
+| Status | Meaning |
+|---|---|
+| `passed` | No drift and no security violation |
+| `findings` | Drift or a security violation |
+| `failed` | Not or only partly checked |
+| `unconfigured` | No configuration of the template; only with `--include-all` |
+
+The exit code is `1` if a repository has the status `findings` or `failed`, or if the repositories
+cannot be listed. Run a fix command of the report only in a checkout of the affected repository,
+because it applies the configuration of the current directory.
+
 ## Behavior
 
 - **Dry run by default.** Without `--apply`, a run reads the actual state and reports what it
@@ -303,6 +342,7 @@ credential-like values with `***`, also at debug level.
 `--format json` and `--report-file` write a report that follows
 [report-1.1.schema.json](src/engineering_bootstrap/schemas/report-1.1.schema.json):
 
+<!-- x-release-please-start-version -->
 ```json
 {
   "report_version": "1.1",
@@ -324,6 +364,7 @@ credential-like values with `***`, also at debug level.
   ]
 }
 ```
+<!-- x-release-please-end -->
 
 | Field | Meaning |
 |---|---|
@@ -339,12 +380,18 @@ credential-like values with `***`, also at debug level.
 | `changes[].applied` | `true` once the change was written |
 | `health` | Only for `audit`: `score` (or `null` with a `note`), `capped`, `critical_violations`, `indicators` and `template` |
 
+`audit --owner` writes its own layout, described by
+[audit-report-1.0.schema.json](src/engineering_bootstrap/schemas/audit-report-1.0.schema.json):
+`summary` with the number of repositories per status, `security_violations` of all repositories,
+`repositories` with status, score, error and the full report above in `audit`, and `excluded`.
+
 ## Architecture
 
 | Module | Responsibility |
 |---|---|
 | `cli.py` | Argument parsing, logging setup, report output and exit codes |
 | `audit.py` | Plans all resources as a dry run and describes the drift |
+| `audit_owner.py` | Finds the repositories of an owner, audits them in parallel and aggregates the results |
 | `config.py` | Reads `.project/*.yml` and validates each file against `.project/schemas/` |
 | `engine.py` | `Resource` protocol, dependency order, dry run and apply |
 | `git.py` | Local Git commands of `init`: tracked files, status, branch, stage and commit |

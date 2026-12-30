@@ -8,14 +8,16 @@ template or to a command that breaks a derived project fails here.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 import yaml
-from conftest import REPO, FakeGitHub, FakeRepository, copy_template
+from conftest import REPO, REPOSITORY_ROOT, FakeGitHub, FakeRepository, copy_template
 
 from engineering_bootstrap.cli import EXIT_FAILED, EXIT_OK, main
 
@@ -24,6 +26,10 @@ ISSUE = "1"
 SETUP = ("sync-labels", "configure-repo", "apply-rulesets")
 WRITE_METHODS = ("POST", "PATCH", "PUT", "DELETE")
 MIT_BODY = "MIT License\n\nCopyright (c) [year] [fullname]\n\nPermission.\n"
+# The mock publishes the release of the template under test, so release pull requests stay green.
+TEMPLATE_VERSION = yaml.safe_load(
+    (REPOSITORY_ROOT / ".project" / "project.yml").read_text(encoding="utf-8")
+)["template"]["version"]
 
 
 class MockGitHub:
@@ -48,7 +54,7 @@ class MockGitHub:
             (branch, "quality-gate"): 15368 for branch in ("main", "develop")
         }
         self.repository.secret_alerts = []
-        self.repository.releases = {TEMPLATE: "v0.2.0"}
+        self.repository.releases = {TEMPLATE: f"v{TEMPLATE_VERSION}"}
         self.labels = FakeGitHub(REPO)
         self.deny: tuple[str, ...] = ()
 
@@ -208,6 +214,13 @@ def test_first_run_creates_everything_and_audits_clean(project: Project) -> None
     assert git(project.root, "branch", "--show-current").strip() == f"chore/{ISSUE}-project-init"
     assert not (project.root / "template-dev").exists()
     assert project.run("validate").code == EXIT_OK
+    # The release automation and the release history of the template stay in the template.
+    assert not (project.root / ".github" / "workflows" / "release-please.yml").exists()
+    changelog = (project.root / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert re.findall(r"^## .*$", changelog, re.MULTILINE) == ["## [Unreleased]"]
+    for script in ("check_changelog.py", "check_labels.py"):
+        check = [sys.executable, "-I", f"scripts/ci/{script}"]
+        subprocess.run(check, cwd=project.root, check=True, capture_output=True)  # noqa: S603
 
     results = project.set_up()
 

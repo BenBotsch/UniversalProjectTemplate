@@ -53,8 +53,8 @@ issue is authoritative.
 | 34 | [FEAT-034](features/FEAT-034-profile-node-typescript.md) | Add Node.js and TypeScript Profile | EPIC-08 | 3 | then | medium | m | 031 | - | yes | planned |
 | 35 | [FEAT-033](features/FEAT-033-profile-cpp-cmake-conan.md) | Add C++ Profile with CMake and Conan | EPIC-08 | 3 | then | medium | l | 031 | - | yes | planned |
 | 36 | [FEAT-036](features/FEAT-036-profile-docker.md) | Add Docker and Container Profile | EPIC-08 | 3 | then | medium | m | 031 | - | yes | planned |
-| 37 | [FEAT-039](features/FEAT-039-release-notes-and-changelog.md) | Configure Release Notes Categories and Changelog Process | EPIC-09 | 4 | then | high | s | 008, 012 | - | yes | active |
-| 38 | [FEAT-040](features/FEAT-040-semver-automation.md) | Automate Semantic Version and Changelog Proposals | EPIC-09 | 4 | then | medium | m | 019, 039 | DEC-06 | no | planned |
+| 37 | [FEAT-039](features/FEAT-039-release-notes-and-changelog.md) | Configure Release Notes Categories and Changelog Process | EPIC-09 | 4 | then | high | s | 008, 012 | - | yes | implemented |
+| 38 | [FEAT-040](features/FEAT-040-semver-automation.md) | Automate Semantic Version and Changelog Proposals | EPIC-09 | 4 | then | medium | m | 019, 039 | - | yes | active |
 | 39 | [FEAT-041](features/FEAT-041-protected-release-workflow.md) | Add Protected Release Workflow with Environment Approval | EPIC-09 | 4 | then | high | m | 017, 020, 040 | - | yes | planned |
 | 40 | [FEAT-043](features/FEAT-043-extended-security-scanning.md) | Add CodeQL, Dependency Review and OpenSSF Scorecard | EPIC-09 | 4 | then | medium | m | 017 | DEC-07 | no | planned |
 | 41 | [FEAT-044](features/FEAT-044-hotfix-and-rollback.md) | Define Hotfix, Back-Merge and Rollback Process | EPIC-09 | 4 | then | medium | s | 012, 041 | - | yes | planned |
@@ -66,8 +66,8 @@ issue is authoritative.
 | 47 | [FEAT-046](features/FEAT-046-template-versioning-and-migrations.md) | Version the Template and Provide Upgrade Migrations | EPIC-10 | 4 | later | medium | l | 013, 029, 031 | - | yes | planned |
 | 48 | [FEAT-047](features/FEAT-047-community-health-repository.md) | Provide Optional .github Community Health Repository | EPIC-10 | 4 | later | low | s | 002 | - | yes | planned |
 | 49 | [FEAT-049](features/FEAT-049-agent-task-queue.md) | Implement Agent Task Queue with agent Labels | EPIC-11 | 5 | later | medium | m | 009, 018 | - | yes | planned |
-| 50 | [FEAT-051](features/FEAT-051-cross-repo-audit.md) | Audit All Repositories of an Owner | EPIC-11 | 5 | later | medium | m | 029 | - | yes | planned |
-| 51 | [FEAT-052](features/FEAT-052-dashboard-data-model.md) | Define Dashboard Data Model and Export | EPIC-11 | 5 | later | medium | m | 013, 051 | - | yes | planned |
+| 50 | [FEAT-051](features/FEAT-051-cross-repo-audit.md) | Audit All Repositories of an Owner | EPIC-11 | 5 | later | medium | m | 029 | - | yes | implemented |
+| 51 | [FEAT-052](features/FEAT-052-dashboard-data-model.md) | Define Dashboard Data Model and Export | EPIC-11 | 5 | later | medium | m | 013, 051 | - | yes | implemented |
 | 52 | [FEAT-050](features/FEAT-050-agentic-workflows.md) | Add Low-Risk Agentic Workflows | EPIC-11 | 5 | later | low | l | 018, 049 | DEC-10 | no | planned |
 | 53 | [FEAT-053](features/FEAT-053-dashboard-mvp.md) | Build Read-Only Dashboard MVP | EPIC-11 | 5 | later | low | l | 052 | DEC-09 | no | planned |
 | 54 | [FEAT-054](features/FEAT-054-controlled-script-execution.md) | Allow Controlled Execution of Declared Scripts | EPIC-11 | 5 | later | low | xl | 053 | DEC-10 | no | planned |
